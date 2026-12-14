@@ -64,3 +64,8 @@ Observed local verification results for the Northstar Electronics ResolveIQ impl
 | Voice/Chat & MCP (`test/channels.test.mjs`) | Local `node:sqlite` + `@modelcontextprotocol/sdk` | All 6 voice/chat fixtures in `en`/`hi`/`te`; `/v2/mcp` Streamable HTTP `tools/list` & `tools/call` (`case_summary`, `order_status`, `slot_list`) scoped to bound voice session + permission; `/v2/flow/step` deterministic UUIDv8 derivation | PASS |
 | Wrangler v1->v2 Smoke (`npm.cmd run smoke`) | Local `wrangler dev --local` (`2026-12-13T12:21:20.896Z`) | Live DO SQLite v1->v2 migration preserving existing case `RI-92D4C393FB4C`, `v2Verified: true` (`/v2/journey/start`, `/v2/flow/step`, `/v2/evidence`, `/v2/mcp` in `workerd`), 30 probes (`minMs: 14.39`, `p95Ms: 22.85`, `maxMs: 28.68`), mode restored to `PAUSED` | PASS |
 | Live Kipps Flow/Voice/Campaigns/Embeds | Kipps Cloud | Not executed locally; paid/external adapters kept disabled (`LOCAL` profile only) | SKIPPED |
+
+## Hosted verification on 14 December 2026
+
+See [the live deployment record](docs/18-live-status.md). Required secret rotation fixed health to HTTP 200. Auth checks, synthetic tracking and explicit closure, guided intake and Flow resume passed remotely. The automatic scheduled tick advanced. Restored PAUSED. Live Kipps delivery remains unverified.
+
