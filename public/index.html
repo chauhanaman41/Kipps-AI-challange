@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ResolveIQ · Northstar Electronics Operator Desk</title>
+  <link rel="stylesheet" href="/desk.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1>ResolveIQ · Northstar Desk</h1>
+      <span class="subtitle">Fictional Store Support · Guided Flows · Omnichannel Takeover</span>
+    </div>
+    <div id="statusBar" class="status-bar hidden">
+      <span id="connStatus" class="pill pill-neutral">OFFLINE</span>
+      <span id="modeBadge" class="pill pill-warn">MODE: PAUSED</span>
+      <span id="overdueBadge" class="pill pill-neutral">OVERDUE: 0</span>
+      <span id="lastRefreshText" class="meta-text">Refresh: —</span>
+      <span id="lastTickText" class="meta-text">Last tick: —</span>
+      <button id="refreshBtn" type="button" class="btn btn-secondary">Refresh</button>
+      <button id="logoutBtn" type="button" class="btn btn-danger">Logout</button>
+    </div>
+  </header>
+
+  <div id="staleBanner" class="banner banner-warn hidden">
+    STALE TICK WARNING: More than 150 seconds have elapsed without a deadline tick. Check n8n or Worker cron.
+  </div>
+  <div id="errorBanner" class="banner banner-danger hidden"></div>
+
+  <main class="container">
+    <section id="loginView" class="card login-card">
+      <h2>Operator Sign In</h2>
+      <p class="muted">Enter the desk bearer token. Stored in memory only; cleared on logout or reload.</p>
+      <form id="loginForm" class="stack">
+        <label for="secretInput">DESK_SECRET</label>
+        <input id="secretInput" type="password" autocomplete="off" required placeholder="Paste DESK_SECRET">
+        <button type="submit" class="btn btn-primary">Connect to Desk</button>
+      </form>
+    </section>
+
+    <div id="deskView" class="desk-layout hidden">
+      <section class="controls-bar card">
+        <div class="control-group">
+          <span class="label">Operating Mode:</span>
+          <button id="toggleModeBtn" type="button" class="btn btn-secondary">Switch Mode</button>
+        </div>
+        <div class="control-group">
+          <label for="passCustomer">Issue Demo Pass:</label>
+          <select id="passCustomer">
+            <option value="A">Tester A</option>
+            <option value="B">Tester B</option>
+            <option value="C">Tester C</option>
+            <option value="D">Tester D</option>
+            <option value="E">Tester E</option>
+          </select>
+          <button id="issuePassBtn" type="button" class="btn btn-primary">Issue Pass</button>
+          <output id="passOutput" class="pass-output"></output>
+        </div>
+      </section>
+
+      <div class="workspace-grid">
+        <aside class="card queue-panel">
+          <div class="panel-header">
+            <h2>Queue (<span id="totalCasesCount">0</span>)</h2>
+            <div class="pager">
+              <button id="prevPageBtn" type="button" class="btn btn-small">Prev</button>
+              <span id="pageText">Page 1</span>
+              <button id="nextPageBtn" type="button" class="btn btn-small">Next</button>
+            </div>
+          </div>
+          <div id="incidentsBox" class="sub-box hidden">
+            <h3>Active Incidents</h3>
+            <ul id="incidentsList" class="plain-list"></ul>
+          </div>
+          <div id="alertsBox" class="sub-box hidden">
+            <h3>Due &amp; Handoff Alerts</h3>
+            <ul id="alertsList" class="plain-list"></ul>
+          </div>
+          <ul id="queueList" class="queue-list"></ul>
+        </aside>
+
+        <section class="card detail-panel">
+          <div id="emptyDetail" class="muted">Select a ticket from the queue or run a turn in the local simulator.</div>
+          <div id="caseDetail" class="hidden">
+            <div class="detail-head">
+              <div>
+                <h2 id="detailTicket"></h2>
+                <p id="detailMeta" class="muted"></p>
+              </div>
+              <div id="detailBadges" class="badge-row"></div>
+            </div>
+
+            <div class="tab-bar" role="tablist">
+              <button type="button" class="tab-btn active" data-tab="packet">Packet</button>
+              <button type="button" class="tab-btn" data-tab="journey">Journey</button>
+              <button type="button" class="tab-btn" data-tab="evidence">Evidence</button>
+              <button type="button" class="tab-btn" data-tab="schedule">Schedule</button>
+              <button type="button" class="tab-btn" data-tab="dispatch">Dispatch</button>
+            </div>
+
+            <div id="tab-packet" class="tab-panel">
+              <div class="packet-section">
+                <h3>Issue &amp; Next Step</h3>
+                <p id="detailIssue"></p>
+                <p id="detailNext" class="next-step"></p>
+              </div>
+
+              <div class="packet-section">
+                <h3>Evidence &amp; Reasons</h3>
+                <div id="detailReasons" class="badge-row"></div>
+                <ul id="detailEvidence" class="evidence-list"></ul>
+                <ul id="detailActions" class="actions-list"></ul>
+                <div id="detailAlerts" class="alerts-detail"></div>
+              </div>
+
+              <div class="packet-section commands-box">
+                <h3>Operator Commands</h3>
+                <div id="cmdStatus" class="cmd-status hidden"></div>
+                <div class="cmd-grid">
+                  <div class="cmd-row">
+                    <input id="cmdRefInput" type="text" maxlength="100" placeholder="Reference / Reason (<=100 chars)">
+                    <button data-cmd="takeover" type="button" class="btn btn-warn">Takeover</button>
+                    <button data-cmd="manual_verified" type="button" class="btn btn-primary">Verify MANUAL</button>
+                    <button data-cmd="claim" type="button" class="btn btn-secondary">Claim</button>
+                    <button data-cmd="restore" type="button" class="btn btn-secondary">Restore Incident</button>
+                  </div>
+                  <div class="cmd-row">
+                    <select id="noteActorSelect">
+                      <option value="operator">Operator Note</option>
+                      <option value="customer">Customer Transcript Note</option>
+                    </select>
+                    <input id="cmdTextInput" type="text" maxlength="1000" placeholder="Message / Outcome / Note text (<=1000 chars)">
+                    <button data-cmd="note" type="button" class="btn btn-secondary">Save Note</button>
+                    <button data-cmd="sent" type="button" class="btn btn-primary">Record Sent</button>
+                    <button data-cmd="verify" type="button" class="btn btn-primary">Verify Outcome</button>
+                  </div>
+                  <div class="cmd-row">
+                    <input id="cmdSeqInput" type="number" min="1" placeholder="Customer Event Seq">
+                    <button data-cmd="close" type="button" class="btn btn-primary">Close with FIXED</button>
+                    <button data-cmd="reopen" type="button" class="btn btn-warn">Reopen Recurrence</button>
+                    <button id="retryCmdBtn" type="button" class="btn btn-danger hidden">Retry Failed Command</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="packet-section">
+                <h3>Events &amp; Audit History</h3>
+                <p id="detailTranscriptNote" class="muted small"></p>
+                <ul id="detailEvents" class="events-list"></ul>
+              </div>
+            </div>
+
+            <div id="tab-journey" class="tab-panel hidden">
+              <div class="packet-section">
+                <h3>Channel, Journey &amp; Cross-Channel Link</h3>
+                <p id="journeyMeta" class="small muted"></p>
+                <div class="cmd-row">
+                  <select id="linkDestSelect">
+                    <option value="web">web</option>
+                    <option value="mobile">mobile</option>
+                    <option value="instagram">instagram</option>
+                    <option value="voice">voice</option>
+                    <option value="whatsapp">whatsapp</option>
+                  </select>
+                  <button id="issueLinkBtn" type="button" class="btn btn-primary">Issue 5m Channel Link</button>
+                </div>
+                <output id="linkOutput" class="pass-output"></output>
+              </div>
+              <div class="packet-section">
+                <h3>Consent &amp; Permissions</h3>
+                <div class="cmd-row">
+                  <select id="permChannel">
+                    <option value="whatsapp">whatsapp</option>
+                    <option value="voice">voice</option>
+                    <option value="web">web</option>
+                    <option value="mobile">mobile</option>
+                    <option value="instagram">instagram</option>
+                  </select>
+                  <select id="permPurpose">
+                    <option value="support">support</option>
+                    <option value="callback">callback</option>
+                    <option value="reminder">reminder</option>
+                    <option value="marketing">marketing</option>
+                    <option value="staff">staff</option>
+                  </select>
+                  <button id="grantPermBtn" type="button" class="btn btn-primary">Grant</button>
+                  <button id="revokePermBtn" type="button" class="btn btn-warn">Revoke</button>
+                </div>
+                <ul id="permissionList" class="evidence-list"></ul>
+              </div>
+            </div>
+
+            <div id="tab-evidence" class="tab-panel hidden">
+              <div class="packet-section">
+                <h3>Synthetic Evidence Attachments</h3>
+                <div class="cmd-row">
+                  <select id="evKind">
+                    <option value="photo">photo</option>
+                    <option value="payment">payment</option>
+                    <option value="voice">voice</option>
+                    <option value="warranty">warranty</option>
+                    <option value="damage">damage</option>
+                    <option value="delivery">delivery</option>
+                  </select>
+                  <select id="evOrigin">
+                    <option value="customer">customer</option>
+                    <option value="staff">staff</option>
+                    <option value="rider">rider</option>
+                    <option value="inbox">inbox</option>
+                  </select>
+                  <input id="evRef" type="text" maxlength="32" placeholder="Synthetic Ref e.g. PHOTO-01">
+                  <button id="attachEvBtn" type="button" class="btn btn-primary">Attach Reference</button>
+                </div>
+                <ul id="evidenceItemsList" class="evidence-list"></ul>
+              </div>
+            </div>
+
+            <div id="tab-schedule" class="tab-panel hidden">
+              <div class="packet-section">
+                <h3>Simulated Appointments (10:00–18:00 IST Mon–Sat)</h3>
+                <div class="cmd-row">
+                  <select id="bookResource">
+                    <option value="technician">technician</option>
+                    <option value="supervisor">supervisor</option>
+                    <option value="pickup">pickup</option>
+                  </select>
+                  <button id="listSlotsBtn" type="button" class="btn btn-secondary">Load Next 3 Slots</button>
+                </div>
+                <ul id="availableSlotsList" class="evidence-list"></ul>
+                <h3>Ticket Bookings</h3>
+                <ul id="appointmentsList" class="evidence-list"></ul>
+              </div>
+            </div>
+
+            <div id="tab-dispatch" class="tab-panel hidden">
+              <div class="packet-section">
+                <h3>Dispatch Queue &amp; Hold Reasons</h3>
+                <ul id="ticketDispatchList" class="evidence-list"></ul>
+                <h3>Global Store Dispatch Activity</h3>
+                <ul id="globalDispatchList" class="evidence-list"></ul>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card sim-panel">
+          <div class="tab-bar">
+            <button type="button" class="sim-tab-btn active" data-simtab="chat">Chat Simulator</button>
+            <button type="button" class="sim-tab-btn" data-simtab="flow">Flow Emulator</button>
+            <button type="button" class="sim-tab-btn" data-simtab="scenarios">Scenarios</button>
+          </div>
+
+          <div id="simtab-chat" class="sim-tab-panel">
+            <h2>Local Message Simulator</h2>
+            <p class="muted small">Calls <code>POST /local/turn</code> (local development only) using the exact turn policy.</p>
+            <form id="simForm" class="stack">
+              <div class="sim-row">
+                <label>Pass <input id="simPass" type="text" maxlength="12" placeholder="12 hex chars"></label>
+                <label>Ticket <input id="simTicket" type="text" maxlength="15" placeholder="RI-..."></label>
+                <label>Order <input id="simOrder" type="text" maxlength="6" placeholder="NS-101"></label>
+              </div>
+              <div class="sim-row">
+                <label>Lang
+                  <select id="simLang">
+                    <option value="en">English (en)</option>
+                    <option value="hi">Hindi (hi)</option>
+                    <option value="te">Telugu (te)</option>
+                  </select>
+                </label>
+                <label>Intent
+                  <select id="simIntent">
+                    <option value="unknown">unknown</option>
+                    <option value="track">track</option>
+                    <option value="cancel">cancel</option>
+                    <option value="return">return</option>
+                    <option value="refund_status">refund_status</option>
+                    <option value="refund_dispute">refund_dispute</option>
+                    <option value="billing">billing</option>
+                    <option value="human">human</option>
+                    <option value="account_lock">account_lock</option>
+                    <option value="legal">legal</option>
+                    <option value="urgent">urgent</option>
+                    <option value="incident">incident</option>
+                    <option value="replacement_failed">replacement_failed</option>
+                    <option value="broken_link">broken_link</option>
+                    <option value="exception">exception</option>
+                    <option value="confirm">confirm</option>
+                    <option value="decline">decline</option>
+                    <option value="fixed">fixed</option>
+                    <option value="unresolved">unresolved</option>
+                  </select>
+                </label>
+                <label>Evidence
+                  <select id="simEvidence">
+                    <option value="">none</option>
+                    <option value="photo">photo</option>
+                    <option value="payment">payment</option>
+                    <option value="voice">voice</option>
+                  </select>
+                </label>
+                <label>Fault
+                  <select id="simFault">
+                    <option value="">none</option>
+                    <option value="OFFLINE">OFFLINE</option>
+                  </select>
+                </label>
+              </div>
+              <label>Message Text
+                <textarea id="simText" rows="2" maxlength="1000" required placeholder="Type DEMO <pass> Track NS-101 or customer message"></textarea>
+              </label>
+              <div class="sim-actions">
+                <button type="submit" class="btn btn-primary">Send Turn</button>
+                <button id="simClearBtn" type="button" class="btn btn-secondary">Clear Transcript</button>
+              </div>
+            </form>
+            <div id="simTranscript" class="sim-transcript"></div>
+          </div>
+
+          <div id="simtab-flow" class="sim-tab-panel hidden">
+            <h2>Guided Flow Emulator</h2>
+            <p class="muted small">Calls <code>/local/journey/start</code> and <code>/local/journey/step</code> locally.</p>
+            <form id="flowStartForm" class="stack">
+              <div class="sim-row">
+                <label>Order <input id="flowOrder" type="text" value="NS-103" maxlength="6"></label>
+                <label>Intent
+                  <select id="flowIntent">
+                    <option value="diagnostic">diagnostic</option>
+                    <option value="cancel">cancel</option>
+                    <option value="return">return</option>
+                    <option value="address_edit">address_edit</option>
+                    <option value="booking">booking</option>
+                    <option value="refund_dispute">refund_dispute</option>
+                  </select>
+                </label>
+              </div>
+              <input id="flowText" type="text" value="Damaged Dock on NS-103" placeholder="Opening message">
+              <button type="submit" class="btn btn-primary">Start Guided Journey</button>
+            </form>
+            <form id="flowStepForm" class="stack hidden">
+              <div id="flowStateBox" class="pill pill-neutral"></div>
+              <div class="sim-row">
+                <label>Step <input id="flowStepInput" type="text" readonly></label>
+                <label>Version <input id="flowVersionInput" type="text" readonly></label>
+              </div>
+              <input id="flowValueInput" type="text" placeholder="Enter tap value, PHOTO-01, CONFIRM code, HUMAN, or STOP">
+              <button type="submit" class="btn btn-primary">Submit Step</button>
+            </form>
+            <div id="flowLog" class="sim-transcript"></div>
+          </div>
+
+          <div id="simtab-scenarios" class="sim-tab-panel hidden">
+            <h2>Local Scenario Simulation</h2>
+            <p class="muted small">LOCAL SIMULATION · Run a fresh database fixture in the local lab. Results never change your desk queue.</p>
+            <div class="cmd-row">
+              <select id="scenarioSelect">
+                <option value="shop">shop · Damaged electronics / expired item</option>
+                <option value="upi">upi · Failed debit / locked card</option>
+                <option value="repair">repair · Telugu voice + technician slot</option>
+                <option value="courier">courier · Rider doorstep proof</option>
+                <option value="travel">travel · Carrier cancellation &lt;24h</option>
+                <option value="family">family · Routine check-in</option>
+                <option value="local-shop">local-shop · Coexistence order</option>
+                <option value="housing">housing · Monthly rent / leak photo</option>
+                <option value="network">network · Five outage cohort</option>
+                <option value="college">college · Public FAQ vs staff note</option>
+                <option value="event">event · Reel DM &amp; reminder</option>
+                <option value="personal">personal · Private operator memo</option>
+                <option value="staff">staff · Sentiment &amp; CSAT review</option>
+                <option value="retention">retention · Warranty -15d / refund +48h</option>
+                <option value="sales">sales · Synthetic audience routing</option>
+              </select>
+              <button id="runScenarioBtn" type="button" class="btn btn-primary">Run Local Simulation</button>
+            </div>
+            <div id="scenarioOutput" class="scenario-grid"></div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <script type="module" src="/desk.mjs"></script>
+</body>
+</html>
