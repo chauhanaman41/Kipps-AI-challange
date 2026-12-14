@@ -15,9 +15,10 @@ npm.cmd install --prefix .local/browser --no-audit --no-fund playwright-core@1.6
 node scripts/check-desk.mjs
 npm.cmd install --prefix .local/tools --no-audit --no-fund n8n@2.50.9
 node scripts/check-n8n.mjs
+node scripts/check-n8n.mjs --schedule
 ```
 
-The browser script uses a temporary local server and random credentials. The n8n test uses its own ignored database, an ephemeral header and loopback endpoint. Its manual entry exists only in the test copy. The original schedule remains inactive. Never publish this temporary workflow or use the test environment settings on a shared instance.
+The browser script uses a temporary local server and random credentials. The n8n test uses its own ignored database, an ephemeral header and loopback endpoint. Its manual entry exists only in the test copy. The schedule check activates a separate copy in an isolated loopback database for two ticks and stops the process. The original export remains inactive. Never publish this temporary workflow externally or use the test environment settings on a shared instance.
 
 ## Submission summary
 

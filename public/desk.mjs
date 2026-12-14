@@ -464,8 +464,9 @@ function logout() {
   pendingFailedCommand = null;
   activeFlowState = null;
   stopPolling();
-  el("simForm").reset();
-  document.querySelectorAll("#deskView input, #deskView textarea").forEach(field => { field.value = ""; });
+  document.querySelectorAll("#deskView form").forEach(form => form.reset());
+  el("flowStepForm").classList.add("hidden");
+  el("flowStateBox").textContent = "";
 
   el("secretInput").value = "";
   el("passOutput").textContent = "";
@@ -539,8 +540,18 @@ el("toggleModeBtn").addEventListener("click", async () => {
 
 el("issuePassBtn").addEventListener("click", async () => {
   try {
+    const session = deskToken;
     const customer = el("passCustomer").value;
     const res = await apiFetch("/ops/pass", { method: "POST", body: JSON.stringify({ customer }) });
+    if (!session || deskToken !== session) return;
+    el("simForm").reset();
+    el("flowStartForm").reset();
+    el("flowStepForm").reset();
+    el("flowStepForm").classList.add("hidden");
+    el("flowStateBox").textContent = "";
+    activeFlowState = null;
+    clearNode(el("simTranscript"));
+    clearNode(el("flowLog"));
     el("passOutput").textContent = `Pass: ${res.pass} (expires ${formatISTShort(res.expires)})`;
     el("simPass").value = res.pass;
   } catch (err) {

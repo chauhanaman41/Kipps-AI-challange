@@ -100,6 +100,13 @@ try {
     console.log('Width',width,'overflow',overflow);
     assert.equal(overflow,0);
   }
+  await page.selectOption('#passCustomer','B');
+  const previous=await page.inputValue('#simPass');
+  await page.click('#issuePassBtn');
+  await page.waitForFunction(old=>document.querySelector('#simPass').value!==old,previous);
+  assert.equal(await page.inputValue('#simTicket'),'');
+  assert.equal(await page.textContent('#flowLog'),'');
+  assert.equal(await page.isVisible('#flowStepForm'),false);
   await page.click('#logoutBtn');
   assert.equal(await page.inputValue('#simPass'),'');
   assert.deepEqual(errors,[]);

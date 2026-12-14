@@ -3,9 +3,9 @@
 ## 14 December 2026 · Local release verification
 
 - `npm.cmd test` reported 38 passed, zero failed. Node also discovers fixture and helper modules, so this count is runner entries.
-- A fresh Wrangler store on loopback port 18789 passed 30 probes with v2 verified. Minimum 15.44 ms, p95 22.70 ms and maximum 25.52 ms. Restored PAUSED and stopped the process.
-- `node scripts/check-desk.mjs --capture` passed headless Chrome sign-in, pass issuance, tracking and explicit closure, cancellation confirmation, disputed refund handoff, guided intake, all 15 scenario executions and logout. No horizontal overflow on the final scenario view at widths 1440 and 390. The local video uses five timed browser captures. It shows synthetic results only.
-- n8n 2.50.9 imported the test workflow. The first CLI run failed because Schedule Trigger is not a CLI starting node. Added a manual start to the disposable copy and verified one authenticated POST to the loopback lab with HTTP 200. The scheduled workflow export is unchanged. Continuous scheduling and the hosted credential binding were not tested.
+- A fresh Wrangler store on loopback port 18789 passed 30 probes with v2 verified. Final run minimum 14.84 ms, p95 21.61 ms and maximum 23.98 ms. Restored PAUSED and stopped the process.
+- `node scripts/check-desk.mjs --capture` passed headless Chrome sign-in, pass issuance, tracking and explicit closure, cancellation confirmation, disputed refund handoff, guided intake, all 15 scenario executions and logout. A second run also verified that changing tester clears the earlier ticket and guided flow. No horizontal overflow on the final scenario view at widths 1440 and 390. The local video uses five timed browser captures. It shows synthetic results only.
+- n8n 2.50.9 imported the test workflow. The first CLI run failed because Schedule Trigger is not a CLI starting node. Added a manual start to the disposable copy and verified one authenticated POST to the loopback lab with HTTP 200. The scheduled workflow export is unchanged. A separate run of `node scripts/check-n8n.mjs --schedule` activated the one-minute schedule only in a disposable local n8n database, verified two authenticated HTTP 200 responses 59.912 seconds apart, then stopped the local daemon. Hosted credential binding remains untested.
 - No external messages, hosted deployments or paid adapters were activated. Live checks L1–L4, grant eligibility and external provider billing remain unverified.
 
 ## Follow-up verification on 13 December 2026
