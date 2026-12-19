@@ -1,3 +1,22 @@
+# Sahyog submission verification
+
+Node 24.11.0 on Windows. Local execution with the existing dependency installation.
+
+| Command or check | Observed |
+| --- | --- |
+| npm test | 70 passed, zero skipped |
+| npm run clinic:verify | C01 through C20 passed |
+| npm run clinic:eval | 122 cold and 122 warm passed, 29 warm hits |
+| Public FAQ subset by input script | Devanagari 5/5, Telugu 5/5, Latin 37/37 on both runs |
+| Isolated clinic demo root | HTTP 200 |
+| Local Wrangler and npm run smoke on loopback | 30 samples, p95 14.42 ms, v2 verified, PAUSED restored |
+
+Warm results now count only after parity assertions. Script categories describe fixture inputs. They cannot measure translation quality or live language handling. The smoke latency belongs to the legacy Worker. Windows initially locked disposable cache metadata during cleanup after the smoke assertions.
+
+Live Kipps, phone, billing, hosted migration and operator delivery remain unverified. [Submission checklist](docs/submission.md)
+
+## Previous reports
+
 # ResolveIQ · Test & Verification Report
 
 ## 16 December 2026 · Sahyog hosted deployment

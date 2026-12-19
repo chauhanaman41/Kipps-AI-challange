@@ -865,12 +865,13 @@ async function main() {
   for (const ev of cases) {
     try {
       const res = await executeOneCase(ev, { sharedCache: warmSharedCache });
-      warmResults.set(ev.id, res);
+
       // Verify exact Cold === Warm parity on turns / counts
       const cold = coldResults.get(ev.id);
       if (cold && cold.turns && res.turns) {
         assert.deepEqual(res.turns, cold.turns, `${ev.id}: Warm run diverged from Cold run`);
       }
+      warmResults.set(ev.id, res);
     } catch (err) {
       failures.push({ pass: "warm", id: ev.id, suite: ev.suite, message: err.message });
     }
@@ -886,7 +887,21 @@ async function main() {
     if (warmResults.has(c.id)) bySuite[c.suite].warmPass += 1;
   }
 
+  // Count only explicit public FAQ inputs. Continuity and internal probes have different oracles.
+  const publicByInputScript = {};
+  for (const [name, pattern] of Object.entries({
+    devanagari: /\p{Script=Devanagari}/u, telugu: /\p{Script=Telugu}/u,
+    latinOnly: /^[\p{Script=Latin}\p{Script=Common}\s]+$/u
+  })) {
+    const subset = cases.filter(c => c.suite === "public" && pattern.test(c.turns[0].text));
+    publicByInputScript[name] = {
+      total: subset.length,
+      cold: subset.filter(c => coldResults.has(c.id)).length,
+      warm: subset.filter(c => warmResults.has(c.id)).length
+    };
+  }
   const report = {
+    publicByInputScript,
     ok: failures.length === 0 && hitsAddedInWarm > 0,
     totalCases: cases.length,
     coldPassed: coldResults.size,

@@ -2,7 +2,7 @@
 
 > For the planned upgrade, see [10 · upgrade](10-upgrade.md). This guide describes the baseline.
 
-[Guide index](../README.md) · Solo developer · All dates December 2026, IST. The [Season 2 page](https://www.kipps.ai/hackathon/new-age-india-2026) sets the public submission deadline at **20 December, 11:59 PM IST**. Use the selected participant's official instructions for the submission destination. Registration is already past. The project does not assume selection or grant receipt.
+[Guide index](../README.md) · Solo developer · All dates December 2026, IST. The participant reports an updated submission window of **22 December 2026**. Verify the closing hour in the participant portal. Earlier dates below describe the original schedule. Use the selected participant's official instructions for the submission destination. Registration is already past. The project does not assume selection or grant receipt.
 
 ## Build sequence
 

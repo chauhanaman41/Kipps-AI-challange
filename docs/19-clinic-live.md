@@ -11,10 +11,12 @@ The [hosted desk](https://resolveiq-sahyog-clinic.chauhanaman41.workers.dev/) is
    ```
 
 3. With the owner present, use Toggle Mode to select ACTIVE. Issue a fresh pass for unused tester D in Test Pass Issuer. In Kipps Inbox open the gear beside Conversations and enable Automatic response for the existing number. Use a fresh AI-owned chat from your own second phone.
-4. Send `DEMO <pass> consult 2026-12-18 morning` using a future open date. Check Inbox shows clinic_support and the desk shows the enquiry. Reply with an offered number, then the exact BOOK command received. Check one confirmed visit and the prep note. Send human, check owner assignment, then send more times and verify no AI reply. Stop on any mismatch. Do not use a real patient chat.
+4. Send `DEMO <pass> consult <YYYY-MM-DD> morning` using a future open date. Check Inbox shows clinic_support and the desk shows the enquiry. Reply with an offered number, then the exact BOOK command received. Check one confirmed visit and the prep note. Send human, check owner assignment, then send more times and verify no AI reply. Stop on any mismatch. Do not use a real patient chat.
 5. Disable Automatic response first, then return the clinic to PAUSED. Check credit and Meta balances. Follow-up tasks remain staff drafts. There is no automatic outbound WhatsApp delivery.
 
 If the function returns 503 check mode first. For 401 restore only the Webhook role value as raw X-Clinic-Webhook-Secret in clinic_support using the same helper, then Clear. POST JSON to https://resolveiq-sahyog-clinic.chauhanaman41.workers.dev/clinic/v1/turn with required exact text and optional pass. The authenticated Worker accepts the DEMO prefix. Never put a staff credential in Kipps.
+
+The 22 December submission update does not extend spending authorization.
 
 ## v2 Operator Workflow & Pre-Deploy Checklist
 
