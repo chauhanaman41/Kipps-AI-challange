@@ -1,10 +1,12 @@
 # ResolveIQ | WhatsApp support for Northstar Electronics
 
+**Clinic deployment, 16 December 2026** — [Hosted Sahyog desk](https://resolveiq-sahyog-clinic.chauhanaman41.workers.dev/) and [operator instructions](docs/19-clinic-live.md). The shared WhatsApp agent now routes to Sahyog. Auto Reply is off and the clinic is paused pending a supervised phone test. This supersedes earlier local-only status.
+
 A customer asks to cancel an order. ResolveIQ checks who owns it, checks whether it has shipped, asks for confirmation, changes the mock order **once** and reads it back. A customer who disputes a partial refund goes straight to a human with the payment record and the conversation. Both get a case number. Neither case closes on silence.
 
-**Status on 14 December 2026** · Baseline v1 and upgrade v2 (schema migration 2, `/v2/*` routes, guided Flow state machine, MCP server at `/v2/mcp`, cross-channel link/redemption, synthetic evidence & booking adapter, outbox/dispatch holds, upgraded operator desk tabs + Flow emulator + 15 isolated scenario fixtures) are implemented and verified locally. Live Kipps WhatsApp / Flow / Voice / Campaign / KB operations and remote Cloudflare deployment remain skipped pending verified grant coverage (`LOCAL` profile active). The [original proposal](ResolveIQ%20WhatsApp%20Support%20Plan.md) is preserved. Use the decisions below for implementation and operations.
+**Status on 16 December 2026** · Baseline Northstar v1/v2 and the upgraded **Sahyog Demo Clinic Appointment CRM** (`src/clinic/*`, `public/clinic/*`, `wrangler.clinic.jsonc`, `clinic:eval` 122-case cold/warm harness, `C01–C20` verification, `SAHYOG-R1` persona fixture, RAG + LRU public cache, memory profiles, deduplicated `clinic_work`, input/output guardrails, and Supervisor diagnostics) are implemented and verified locally with zero runtime spend (`mode = PAUSED`, external delivery disabled). Hosted `resolveiq-sahyog-clinic` remains on `v1` pending live DO backup snapshot, interactive `CLINIC_IDENTITY_SECRET` provisioning, and supervised Kipps `/clinic/v2/turn` activation. See [live status](docs/18-live-status.md), [practical approach](practical%20approach.md), and [test report](TEST_REPORT.md).
 
-[Local demo, verification commands and live handoff](docs/17-handoff.md) · Run `npm.cmd run lab` for the interactive scenario desk on port 8790.
+[Local demo, verification commands and live handoff](docs/17-handoff.md) · Run `npm.cmd run lab` for Northstar (port 8790), `npm.cmd run clinic:init` then `npm.cmd run clinic` for Sahyog Clinic desk (port 8791), `npm.cmd run clinic:demo` for the isolated demo sandbox (port 8792), `npm.cmd run clinic:persona` for the `SAHYOG-R1` Riya/Kabir walkthrough (port 8793), or `npm.cmd run clinic:eval` for the offline 122-case eval suite.
 
 ## Upgrade implementation
 

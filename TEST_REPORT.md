@@ -1,5 +1,9 @@
 # ResolveIQ · Test & Verification Report
 
+## 16 December 2026 · Sahyog hosted deployment
+
+57/57 Node tests passed, zero skips. clinic:verify passed C01–C10. Hosted checks passed for root, health, anonymous desk rejection, absent demo login, paused webhook rejection, slot offer, hold, confirmed synthetic booking, handoff and subsequent empty SILENT reply. A later health read included a scheduler tick. A two-field consult request returned OFFER_SLOTS. Kipps retained the prompt after reload and the function editor showed POST, the correct URL, populated custom header and text/pass schema. Free balance was 994 before and after configuration. Auto Reply disabled and Worker PAUSED. No end-to-end WhatsApp message, manual takeover in Inbox, Meta billing reconciliation or outbound delivery verified. See [operator instructions](docs/19-clinic-live.md).
+
 ## 14 December 2026 · Local release verification
 
 - `npm.cmd test` reported 38 passed, zero failed. Node also discovers fixture and helper modules, so this count is runner entries.
@@ -69,3 +73,57 @@ Observed local verification results for the Northstar Electronics ResolveIQ impl
 
 See [the live deployment record](docs/18-live-status.md). Required secret rotation fixed health to HTTP 200. Auth checks, synthetic tracking and explicit closure, guided intake and Flow resume passed remotely. The automatic scheduled tick advanced. Restored PAUSED. Live Kipps delivery remains unverified.
 
+# Credential handoff recheck — 15 December 2026
+
+- `npm.cmd test`: 38 passed, zero failed, zero skipped.
+- Remote `/health`: HTTP 200. Initial sandbox DNS lookup failed; the authorized network retry succeeded.
+- `scripts/kipps-key.ps1`: PowerShell parser check passed. Credential destination is Git-ignored.
+- Not run: authenticated Kipps credential check, live agent configuration, WhatsApp delivery, grant coverage verification. No supplied developer key was used, and no paid service or messaging action was initiated.
+
+
+---
+
+## Sahyog Demo Clinic Appointment CRM · Observed Verification (2026-12-16)
+
+All baseline Northstar tests plus isolated clinic unit, HTTP, ownership, and recovery checks run locally with `mode = PAUSED`, external network calls disabled/blocked (`₹0` spend), and synthetic tester aliases `A–E`.
+
+- `npm.cmd test`: **57 passed, 0 failed, 0 skipped** (`duration_ms 1032.3966`)
+  - Baseline Northstar v1 & v2 suites: 38 tests passed (untouched routes & contracts)
+  - Clinic suites (`clinic-save.test.mjs`, `clinic-booking.test.mjs`, `clinic-tasks.test.mjs`, `clinic-http.test.mjs`, `clinic-ownership.test.mjs`, `clinic-recovery.test.mjs`): 19 tests passed covering Stage A–C workflows, concurrency races, RBAC `403`, rate limiting `429`, 8 KiB body cap `413`, CSP/`no-store`/no-CORS headers, multilingual clinical handoff & `HUMAN` lock, PID scheduler lock, and isolated backup/restore.
+- `npm.cmd run clinic:verify`: **Exit 0**, scenarios **C01–C10: PASS** (`desk` intake, idempotency, pass isolation, hold/challenge/code redaction, concurrent race, restart persistence, supervisor block & move/cancel, human handoff lock, `DAY_BEFORE`/consent/`STOP`, `NO_SHOW` 15m gate + correction, `verifyReport`/`approveRecall`/`BOOK AGAIN`, and HTTP hardening).
+- `npm.cmd run clinic:init`: Exit 0, initialized `.local/clinic/desk.sqlite` (`schema: "1"`, `mode: "PAUSED"`) and protected `.local/clinic/secrets.json`.
+- `npm.cmd run clinic:backup`: Exit 0, `integrity: "ok"`, SHA-256 manifest recorded in `.local/backups`.
+- `npm.cmd run clinic:restore-check`: Exit 0, `integrity: "ok"`, `modeAfterRestore: "PAUSED"`, `activeSessionsAfterRestore: 0`, `openSlotsTodayConsult: 11` (original DB untouched).
+- `npx.cmd --no-install wrangler deploy --dry-run --config wrangler.clinic.jsonc`: Exit 0, `3` static files bundled from `public/clinic`, `195.26 KiB / gzip: 38.59 KiB` (`env.CLINIC_STORE`, `env.ASSETS`).
+- Local Wrangler Durable Object runtime test (`wrangler dev --local --config wrangler.clinic.jsonc` against temp state): `GET /health` HTTP 200 (`mode: "PAUSED"`), `GET /` HTTP 200, `POST /clinic/session` & `GET /clinic/desk` OK.
+- Headless Chrome UI check against `clinic:demo` (`1440x900` & `390x844`): **0 console errors, 0 page errors, 0 horizontal overflow** across demo login, simulator booking flow, supervisor schedule block, fake clock `+1d`, detail drawer/close, keyboard tabbing, and sign-out.
+- Original Northstar sanity check (`wrangler dev --local` clean state + `npm.cmd run smoke`): `ok: true`, `30` samples (`min 19.49ms, p95 29.15ms, max 32.27ms`), `v2Verified: true`, `modeRestored: "PAUSED"`.
+- **Skipped / Live-Only Items (Not Run Here)**: Live `wrangler deploy`, live Kipps WhatsApp Cloud API / Flow / Voice / Campaign / KB wiring (`₹0` policy & account gate).
+
+## Clinic follow-up review · 16 December 2026
+
+57 Node tests passed without skips. The clinic verifier passed C01–C10 after separating simulator scenarios from the normal desk restart. The original verifier expected demo login to return 404 even when running with demo access enabled. The final check restarts in normal mode and verifies both demo login and simulator exclusion. Authenticated paused webhook requests return 503 with SILENT. Handoff and subsequent empty replies were exercised with local HTTP. New passes expire within 30 minutes. Multi-day scenarios renew identity.
+
+The clinic Wrangler dry run bundled three assets and the Durable Object. Existing snapshot integrity passed with no visits or enquiries, restored PAUSED and zero active sessions. Client JavaScript syntax passed. No fresh visual walkthrough, remote clinic deployment, real WhatsApp delivery or patient data validation in this review. The numbered automated scenarios differ from the manual walkthrough. Follow-ups are local tasks.
+
+---
+
+## Sahyog Clinic v2 Upgrade · 6 Components, 122 Evals & C01–C20 Verification (16 December 2026)
+
+Implemented the hardened 6-component v2 clinic pipeline (`guard-input`, `public-cache`, `public-facts`/`rag`, `guard-output`, `metrics`, `fixtures/clinic/evals.jsonl` + `scripts/clinic-eval.mjs`), schema migration `v1 -> v2` (`clinic_profile`, `clinic_thread`, `clinic_turn`, `clinic_work`, `clinic_inbound`, `clinic_metric`, `clinic_trace`), `SAHYOG-R1` persona fixture (`clinic:persona`), updated Clinic Desk tabs (**People & History**, **Staff Requests**, **Diagnostics**), and 4 new `node:test` suites with external network delivery disabled (`₹0` spend).
+
+### Observed Local Verification Results
+
+- `npm.cmd test`: **70 passed, 0 failed, 0 skipped** across all Northstar v1/v2 suites and Clinic suites (`clinic-save`, `clinic-booking`, `clinic-tasks`, `clinic-http`, `clinic-ownership`, `clinic-recovery`, `clinic-profile`, `clinic-context`, `clinic-work`, `clinic-boundaries`).
+- `npm.cmd run clinic:eval`: **122/122 passed Cold + 122/122 passed Warm** (`warmCacheHitsObserved: 29`, Cold vs Warm semantic & DB parity verified across `public` 47, `continuity` 15, `identity` 25, `output_validation` 15, `cache` 10, and `observability` 10).
+- `npm.cmd run clinic:verify`: **Exit 0, Scenarios C01–C20: PASS**, including v2 identity/HMAC enrollment, Section 8 Riya walkthrough & two-booking disambiguation, deduplicated `clinic_work` lifecycle & `409` version conflicts, `HUMAN` takeover silence & mute/resume, streaming `413` / compression `415` / duplicate-escaped-key `400` boundaries, concurrent hold race & `guard-output` rollback, isolated `v1 -> v2` double migration & fault rollback (`schema` kept at `'1'`), automated `clinic-backup` + `clinic-restore-check`, and headless Chromium checks (`1440x960` and `390x844`: 0 overflow, 0 console/page errors, private phone exclusion, and sign-out).
+- `npm.cmd run clinic:persona -- --seed-only`: Seeded `SAHYOG-R1` (Riya Mehta & Kabir Rao) with deterministic synthetic slots and consented history cleanly.
+- `node scripts/clinic-rag-demo.mjs "Where do I park?" "Parking" "wheelchair entrance" "lab hours" "parking and entrance" "cafeteria"`: Exact 6-line `miss` -> `hit` -> `access` -> `lab` -> `bypass` -> `bypass` parity.
+- `node scripts/check-desk.mjs`: Passed Northstar Desk regression suite (`0` overflow at `1440` and `390`).
+- `npx.cmd --no-install wrangler deploy --dry-run --config wrangler.clinic.jsonc`: Bundled `1134.86 KiB / gzip: 197.04 KiB` and 3 static assets (`public/clinic`) cleanly.
+- Local `wrangler dev --local --config wrangler.clinic.jsonc` DO integration check (isolated temp persist dir & local env file): Verified `GET /health` (`schema: "2"`, `mode: "PAUSED"`), `503` on paused `/clinic/v2/turn`, FAQ cache `miss` + `hit` (`cacheHits: 1, cacheMisses: 1`), Supervisor `/clinic/metrics` (`200` vs Reception `403`), `/clinic/enroll` (`200`), redacted `/clinic/export`, static asset CSP headers, and clean restore to `PAUSED`.
+
+### Skipped / Pending Live Hosted Actions (Blocked Safely Before Unbacked Migration)
+
+- **Hosted `wrangler deploy --config wrangler.clinic.jsonc` & Schema v1 -> v2 Live DO Migration**: Not executed automatically because read-only inspection of `resolveiq-sahyog-clinic` confirmed the live Worker is at `schema: "1"`, `mode: "PAUSED"` without `CLINIC_IDENTITY_SECRET` provisioned (`wrangler secret list` shows only `CLINIC_RECEPTION_KEY`, `CLINIC_SIGNING_SECRET`, `CLINIC_SUPERVISOR_KEY`, `CLINIC_WEBHOOK_SECRET`). Per operator safety rules (`AGENTS.md` and `docs/19-clinic-live.md`), take a pre-migration recovery export using the local Supervisor key, run `npx.cmd --no-install wrangler secret put CLINIC_IDENTITY_SECRET --config wrangler.clinic.jsonc` interactively, and then deploy while kept `PAUSED`.
+- **Hosted Kipps `clinic_support` v2 Switch & Supervised WhatsApp Test**: Pending hosted Worker update and owner dashboard configuration (update tool endpoint to `/clinic/v2/turn`, keep `Default Instructions` bounded, detach automatic `Assign to Human Agent`/`resolve_support` tools, keep `Auto Reply` off until single supervised test).

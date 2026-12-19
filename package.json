@@ -10,7 +10,15 @@
     "test": "node --test",
     "lab": "node scripts/lab.mjs",
     "dev": "wrangler dev --local --ip 127.0.0.1 --port 8787",
-    "smoke": "node scripts/smoke.mjs"
+    "smoke": "node scripts/smoke.mjs",
+    "clinic:init": "node scripts/clinic-init.mjs",
+    "clinic": "node scripts/clinic.mjs",
+    "clinic:demo": "node scripts/clinic-demo.mjs",
+    "clinic:verify": "node scripts/clinic-verify.mjs",
+    "clinic:backup": "node scripts/clinic-backup.mjs",
+    "clinic:restore-check": "node scripts/clinic-restore-check.mjs",
+    "clinic:persona": "node scripts/clinic-seed-persona.mjs",
+    "clinic:eval": "node scripts/clinic-eval.mjs"
   },
   "keywords": [],
   "author": "",

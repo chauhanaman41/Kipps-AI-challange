@@ -133,3 +133,22 @@ Each command body uses `{"command":"claim","version":3,"requestId":"<uuid>","det
 | `reopen` | `customerEventSeq` for an eligible same-issue recurrence. Clear old verification and route to human |
 
 Limit note and outcome text to 1000 characters, references to 100, never store tokens or raw files. Keep the operator's identity fixed to `demo-operator`. The secret permits all demo roles. It provides no production role separation.
+
+## Sahyog Clinic v2 Contracts (`/clinic/*`)
+
+Hardened clinic endpoints preserve v1 routes (`/clinic/v1/turn`, `/clinic/sim/turn`, `/clinic/desk/*`, `/clinic/session`, `/clinic/command`, `/health`) while adding strict schema validation, memory profiles, deduplicated staff work, RAG/LRU caching, and observability:
+
+| Method & Path | Auth | Request / Query | Response & Guarantees |
+| --- | --- | --- | --- |
+| `POST /clinic/v2/turn` | `X-Clinic-Webhook-Secret` + optional signed `X-Clinic-Provider-*` headers | Strict flat JSON `{ "text": string (1–1000 chars), "pass"?: 12-hex }` (`<= 8192` bytes, no duplicate/escaped keys, no BiDi controls) | Returns `{"directive":"REPLY"\|"SILENT","reply":string,"traceId":uuid}`. Returns `503 {"error":"UNAVAILABLE","traceId"}` when `PAUSED`; `429` over 20/sender/min, 120/tenant/min, or 5 bad passes/15m; `413`/`415`/`400`/`401`/`403` on boundary violations |
+| `GET /clinic/metrics` | `Authorization: Bearer <SUPERVISOR>` | `?windowMinutes=15` (`1–1440`) | Returns aggregate KPI counts (`turns`, `rejects`, `writesConfirmed`, `outputBlocks`), zero-safe ratios (`"No samples"`), `workerLatency.p95Bucket`, `staleAfter5m`, `overdueWork`, and max 100 redacted 24h failure traces. Returns `403` for Reception |
+| `GET /clinic/export` | `Authorization: Bearer <SUPERVISOR>` | None | Redacted JSON snapshot of profiles, visits, staff work, metrics, and audits. Excludes raw phone numbers, passes, and secrets (`403` for Reception) |
+| `POST /clinic/enroll` | `Authorization: Bearer <SUPERVISOR>` | `{ "phone": E.164 or 10-digit IN, "displayAlias": string, "preferredLang"?: "en"\|"hi"\|"te" }` | Derives non-reversible HMAC-SHA256 `sender_digest` via 32+ char `CLINIC_IDENTITY_SECRET`, creates `P...` alias, discards raw phone immediately |
+
+### Clinic v2 Desk Commands (`POST /clinic/command`)
+
+- `takeover`: Reception or Supervisor explicitly flips an enquiry owner from `AI` to `HUMAN`, revokes pending challenges/holds, and silences future `/clinic/v2/turn` replies for that sender.
+- `workStart`: Transitions `clinic_work` from `OPEN`/`REOPENED` to `IN_PROGRESS` checking `expectedVersion` (`409` on stale version).
+- `workComplete`: Transitions `clinic_work` to `DONE` requiring a coded `outcome` (`RESOLVED_INBOX`, `RESOLVED_CALL`, `ASSISTED_AT_DESK`, `DUPLICATE`, `NO_ACTION_NEEDED`, `ESCALATED_SUPERVISOR`). Does not unlock `HUMAN` AI suppression.
+- `workReopen`: Supervisor-only (`403` for Reception) transition from `DONE` to `REOPENED`.
+- `resolveIdentityReview`: Supervisor-only (`403` for Reception) unlock (`unlock`) or unmute (`unmute`) for `clinic_profile` flagged by `"Wrong person"` or `"Stop replying"`.

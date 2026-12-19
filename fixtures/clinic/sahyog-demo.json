@@ -1,0 +1,59 @@
+{
+  "seedId": "SAHYOG-R1",
+  "fixedClockIso": "2026-12-16T10:00:00+05:30",
+  "hospital": {
+    "name": "Sahyog Demo Clinic",
+    "site": "Sahyog Community Hospital, 12 Example Avenue, Demo Nagar, Hyderabad",
+    "arrival": "Step-free Gate A, ground floor reception counter 1",
+    "parking": "Visitor parking at Gate B (availability unconfirmed)"
+  },
+  "personas": [
+    {
+      "key": "SENDER_A",
+      "ref": "DEMO-RIYA",
+      "displayAlias": "Riya Mehta",
+      "syntheticPhone": "+919000000101",
+      "lang": "en",
+      "period": "morning",
+      "memoryConsent": true,
+      "completedPastVisit": {
+        "service": "CONSULT",
+        "date": "2026-12-14",
+        "hour": 9,
+        "minute": 30,
+        "requestCode": "DEMO-RIYA-PAST"
+      },
+      "safeHistory": [
+        { "role": "USER", "intent": "faq", "action": "FAQ", "summary": "Asked about Gate A step-free entry" },
+        { "role": "ASSISTANT", "intent": "faq", "action": "FAQ", "summary": "Shared Gate A step-free reception counter 1 instructions" },
+        { "role": "USER", "intent": "save", "action": "PREFERENCE", "summary": "Preferred morning consultations" }
+      ],
+      "upcomingVisit": {
+        "service": "CONSULT",
+        "date": "2026-12-18",
+        "hour": 9,
+        "minute": 30,
+        "requestCode": "DEMO-RIYA"
+      }
+    },
+    {
+      "key": "SENDER_B",
+      "ref": "DEMO-KABIR",
+      "displayAlias": "Kabir Rao",
+      "syntheticPhone": "+919000000202",
+      "lang": "en",
+      "period": "afternoon",
+      "memoryConsent": true,
+      "safeHistory": [
+        { "role": "USER", "intent": "save", "action": "PREFERENCE", "summary": "Preferred afternoon consultations" }
+      ],
+      "upcomingVisit": {
+        "service": "CONSULT",
+        "date": "2026-12-17",
+        "hour": 14,
+        "minute": 30,
+        "requestCode": "KABIR_PRIVATE"
+      }
+    }
+  ]
+}

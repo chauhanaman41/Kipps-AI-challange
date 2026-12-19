@@ -1,26 +1,25 @@
-# Live deployment status
+# Live deployment status and remaining checklist
 
-Verified 14 December 2026.
+Checked 15 December 2026. ResolveIQ is deployed at https://resolveiq-northstar.chauhanaman41.workers.dev. The 503 was fixed by replacing its required secrets. The production Worker passes `/health` (HTTP 200); core tests pass 38/38. Cloudflare has no paid subscription attached. Production mode is PAUSED. Two synthetic cases remain from verification. The local dashboard and tests work without Kipps.
 
-The application is deployed at https://resolveiq-northstar.chauhanaman41.workers.dev. Replacing the required secrets corrected the HTTP 503 failure. Four distinct credentials are stored in Cloudflare and encrypted locally for the current Windows user in the ignored .local directory.
+Owner's live report received 16 December 2026 says the 1,000-credit grant covers Gemini 3.1 Flash Lite and the first 30 days of WhatsApp integration, with no card, auto-renewal, auto-top-up or BSP fee. It reports the agent and API function live and L1–L4 tested. This is owner-reported evidence; assistant did not independently verify the support message or WhatsApp transcripts. In the visible Kipps dashboard, balance was 994.00 credits, down from the previously observed 1,000.00. Cause and external Meta billing were not independently verified. The deployed desk showed PAUSED; assistant reapplied PAUSED to revoke outstanding demo passes. Confirm Inbox Auto Reply is off and pause the Kipps agent directly before leaving the live session.
 
-Observed checks passed for health (200), desk access (200), missing authorization (401), wrong credential role (403), excluded local route (404), invalid agent input (400), deadline tick (200), live synthetic tracking and explicit closure, guided intake and Flow resume. The scheduled lastTick advanced independently. Two synthetic cases were created by verification. Mode was restored to PAUSED, revoking the test pass.
+The Kipps developer key is valid. Its organization endpoint reports Personal-1564 on Free with 1,000.00 credits, `whatsapp_integration_allowed: false`, and no WhatsApp add-on. The documented external WhatsApp agent list and chatbot list both returned empty arrays. This balance does not establish that WhatsApp activation, Gemini inference, preview or Meta messaging is covered. Do not activate or send messages while preserving the ₹0 cost limit.
 
-The Cloudflare subscription query returned no paid subscriptions. No Kipps calls, messages, model runs, purchases or credit usage were initiated. Live WhatsApp delivery remains unverified.
+## Tasks for the owner
 
-## Remaining account setup
+1. **Get written cost and entitlement confirmation from Kipps support or the hackathon organizers.** Ask whether the 1,000 credits cover the Gemini model and WhatsApp integration, whether a WhatsApp plan is required, what happens after its 30-day trial, and whether any Meta/BSP charges, renewals or auto-top-ups apply. Ask them to enable WhatsApp for this exact organization and confirm an expiry date. Do not accept a paid plan or provide a card. If full service is not explicitly covered, stay with the local demo.
 
-A signed-in Kipps browser was unavailable to the assistant. Open the existing WhatsApp Agent in a controllable browser to continue. Use [06](06-agent.md) for baseline instructions and [05](05-kipps.md) for its API function.
+2. **Recheck the Gemini configuration in WhatsApp Agent 1.** When last inspected, the dashboard showed the ResolveIQ instructions and temperature 0.2, but no provider or API key selected. You said you subsequently added a Gemini key and saved; confirm the provider, exact model and API key are selected now and the page shows saved with no unsaved changes. If the key is a personal Google AI Studio key, it can create Google charges outside the Kipps 1,000 credits. Do not run model preview until its funding source and zero-charge coverage are clear. Keep voice, images, web search, inactivity handover and AI follow-up off.
 
-Set the agent name to ResolveIQ – Northstar Support and temperature to 0.2. Keep voice notes, image understanding, web search, automatic agent handover and AI follow-up off. The screenshot has no provider selected and shows a model ID. Confirm a platform-funded model before running inference. Do not add an external provider key.
+3. **Configure the ResolveIQ tool.** In the agent’s Functions page add an API Function named `resolve_support`, method POST, URL `https://resolveiq-northstar.chauhanaman41.workers.dev/v1/turn`. Add `Content-Type: application/json` and `Authorization: Bearer <TOOL_SECRET>` as static headers in Kipps. Never put the token in an attribute, prompt, screenshot or message. In the project folder run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .local\resolveiq-keys.ps1 AgentHeader` to copy the header, paste it directly into Kipps’ header value, then run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .local\resolveiq-keys.ps1 Clear`. Set the request body attributes to those in [06](06-agent.md), matching [03](03-contracts.md). Save the function.
 
-Create resolve_support as POST to the deployed origin followed by /v1/turn with the schema from [03](03-contracts.md). Configure its static bearer header privately. The local command below copies only that header to the clipboard. Never paste it into chat or screenshots.
+4. **Set up handoff.** Add Kipps’ built-in Assign to Human Agent function and choose the intended operator who is signed into Inbox. Use the function description in [06](06-agent.md). Keep the agent from taking over a chat after a human owns it. The ResolveIQ desk carries the durable case packet.
 
-```powershell
-Set-Location -LiteralPath 'D:\Kipps.ai'
-.\.local\resolveiq-keys.ps1 AgentHeader
-```
+5. **Connect the spare WhatsApp Business number only after step 1 is confirmed.** Use the existing number; do not buy a number, choose a paid subscription or accept a trial that converts to recurring billing. Verify the number is dedicated to this test and inbound/outbound WhatsApp and Meta fees are zero. Set conversation inactivity to 1440 minutes if that setting is available. If Kipps demands a paid WhatsApp plan, stop here; keep using the local simulator.
 
-Use Desk instead of AgentHeader to copy the operator login token, FlowHeader for the Flow adapter, and Clear to empty the clipboard afterwards. These commands depend on the encrypted local file and the same Windows user. The file is excluded from source archives.
+6. **Run one supervised test only after every zero-cost gate is confirmed.** Keep ResolveIQ PAUSED until setup is checked. Activate it for the test, issue a fresh pass from the operator desk, and use the dedicated tester’s own WhatsApp account. Follow [L1–L4 in 08](08-tests.md): tracking, customer-confirmed cancellation, dispute/human handoff and no AI response once Inbox owns the case. Check the credit and external billing balance before and after. Stop on any unexpected debit or prompt. Pause the Kipps agent and set ResolveIQ back to PAUSED after the test. Redact phone numbers and credentials from evidence.
 
-Add Assign to Human Agent with the designated Inbox operator. Keep the Worker PAUSED until the agent configuration and covered test number are ready. The offered WhatsApp plan includes a recurring fee after its trial. No subscription was activated by the assistant. Live activation must remain within the user's zero-cash constraint.
+7. **If the live gate stays closed, finish the hackathon demo locally.** Run `npm.cmd test`, `npm.cmd run lab`, `node scripts/check-desk.mjs` and the isolated n8n checks in [17](17-handoff.md). Use `recordings/ResolveIQ-local.mp4` and state clearly that WhatsApp delivery was not demonstrated.
+
+No live WhatsApp number is connected, no model invocation or WhatsApp message has been made, and no credits have been intentionally consumed. The assistant did not save or verify the Gemini key in the dashboard. See [05](05-kipps.md), [06](06-agent.md), [07](07-cost-and-operations.md) and [08](08-tests.md) for the detailed operating and acceptance criteria.

@@ -40,7 +40,7 @@ Manual mode suppresses automation in that chat. Keep it active while any related
 
 ## Optional read-only balance cross-check
 
-The default is Billing → Wallet and Usage. Skip this block unless the dedicated workspace permits API reads and a cross-check is needed. In Developer → Access Developer Tools, use a dedicated authorized key. Do not replace an existing shared key. The [developer guide](https://docs.kipps.ai/developer-api) documents the separate credential test host `api.kipps.ai`. The organization path below uses the supplied Swagger host. No key was tested during documentation.
+The default is Billing → Wallet and Usage. Skip this block unless the dedicated workspace permits API reads and a cross-check is needed. In Developer → Access Developer Tools, use a dedicated authorized key. Do not replace an existing shared key. The [developer guide](https://docs.kipps.ai/developer-api) currently documents the no-credit credential test endpoint `https://backend.kipps.ai/test/` (checked 15 December 2026). The organization path below uses the supplied Swagger host. No key was tested during documentation.
 
 ```powershell
 $orgId = [guid](Read-Host 'Dedicated organization UUID')
@@ -63,3 +63,12 @@ Never print full organization, user, integration or contact objects. Do not use 
 > I am building ResolveIQ for the support track. Can you enable a dedicated WhatsApp test number and Inbox assignment for my selected workspace with no card, external Meta invoice or recurring charge? Please confirm the grant expiry in IST, the covered default model, API Function and preview charges, and whether the test chat can show a ticket notice before Assign to Human Agent. If a number is unavailable, can you confirm in writing which agent preview evidence is accepted?
 
 Continue local implementation while waiting. Only actual observed capabilities belong in the submission.
+
+## Clinic Support v2 Integration (`clinic_support`)
+
+For the isolated Sahyog Demo Clinic intake agent (`clinic_support`), configure Kipps without changing live spend limits (`₹0`, `Auto Reply` off until supervised test):
+
+1. Keep the intake prompt inside **Default Instructions** so Kipps executes API Function calls on every customer turn, forwarding `{ "text": "<exact user message>", "pass": "<optional 12-hex pass>" }`.
+2. Configure **one API Function** (`POST`) targeting `/clinic/v2/turn` with `X-Clinic-Webhook-Secret` header and strict string parameters `text` (required) and `pass` (optional). Never place staff tokens (`CLINIC_RECEPTION_KEY`, `CLINIC_SUPERVISOR_KEY`) or `CLINIC_IDENTITY_SECRET` in prompts or Kipps tool schemas.
+3. Detach automatic `Assign to Human Agent` and `resolve_support` tool triggers from `clinic_support`; the Worker handles clinical boundaries (`CLINICAL_REVIEW` / `URGENT_REVIEW`), explicit staff requests (`clinic_work` `SR-...`), and human-owned silence (`directive: "SILENT"`) server-side while human takeover stays on the Clinic Desk and Kipps Inbox.
+4. Upload only public approved clinic notices ([public facts](file:///d:/Kipps.ai/src/clinic/public-facts.mjs) / [northstar-public.md](file:///d:/Kipps.ai/docs/northstar-public.md)) when testing static KB; dynamic slot offers, holds, confirmations, and personal recaps remain server-authoritative in the Worker.
