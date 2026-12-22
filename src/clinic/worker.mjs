@@ -4,6 +4,10 @@ import { createPublicCache } from "./public-cache.mjs";
 import { createPublicRagIndex } from "./rag.mjs";
 import { createClinicHandler } from "./router.mjs";
 import { ClinicStoreCore } from "./store.mjs";
+import { loadIntegrationConfig } from "./integrations/config.mjs";
+import { createKippsContactsClient } from "./integrations/contacts.mjs";
+import { createKippsCampaignClient } from "./integrations/campaign.mjs";
+import { drainIntegrationJobs } from "./integrations/dispatcher.mjs";
 
 function getSecretsFromEnv(env) {
   return {
@@ -11,8 +15,30 @@ function getSecretsFromEnv(env) {
     receptionKey: env.CLINIC_RECEPTION_KEY || "",
     supervisorKey: env.CLINIC_SUPERVISOR_KEY || "",
     webhookSecret: env.CLINIC_WEBHOOK_SECRET || "",
-    identitySecret: env.CLINIC_IDENTITY_SECRET || ""
+    identitySecret: env.CLINIC_IDENTITY_SECRET || "",
+    kippsDeveloperKey: env.KIPPS_DEVELOPER_KEY || "",
+    kippsTriggerUrl: env.KIPPS_TRIGGER_URL || "",
+    clinicTestRecipient: env.CLINIC_TEST_RECIPIENT || ""
   };
+}
+
+function getIntegrationFlagsFromEnv(env) {
+  const out = {};
+  for (const k of [
+    "CONTACT_SYNC",
+    "FOLLOWUP_SEND",
+    "DEMO_ACCELERATED",
+    "LIVE_UNTIL_UTC",
+    "MAX_LIVE_SENDS",
+    "KIPPS_ORG_ID",
+    "KIPPS_AGENT_ID",
+    "KIPPS_TEMPLATE_ID",
+    "KIPPS_TEMPLATE_LANG",
+    "KIPPS_TRIGGER_PHONE_FIELD"
+  ]) {
+    if (env[k] !== undefined) out[k] = env[k];
+  }
+  return out;
 }
 
 /**
@@ -62,7 +88,31 @@ export class ClinicStore extends DurableObject {
       return { ok: false, error: "CLINIC_NOT_CONFIGURED" };
     }
     try {
-      const res = this._getStore().tick(Date.now(), { metrics: this.metrics });
+      const store = this._getStore();
+      const intCfg = loadIntegrationConfig(getIntegrationFlagsFromEnv(this.env), secrets);
+      const res = store.tick(Date.now(), { metrics: this.metrics, demoAccelerated: intCfg.demoAccelerated });
+      if (intCfg.contactSyncEnabled || intCfg.followupSendEnabled) {
+        const provider = {
+          simulated: false,
+          contacts: createKippsContactsClient({ apiKey: secrets.kippsDeveloperKey, orgId: intCfg.orgId }),
+          campaign: createKippsCampaignClient({
+            triggerUrl: secrets.kippsTriggerUrl,
+            apiKey: secrets.kippsDeveloperKey,
+            orgId: intCfg.orgId,
+            phoneField: intCfg.triggerPhoneField
+          })
+        };
+        await drainIntegrationJobs(store.sql, {
+          config: intCfg,
+          provider,
+          recipientPhone: secrets.clinicTestRecipient,
+          identitySecret: secrets.identitySecret,
+          tenant: this.env.CLINIC_TENANT_ID || "sahyog-demo",
+          numberId: this.env.CLINIC_NUMBER_ID || "wa-num-1",
+          now: Date.now(),
+          simulated: false
+        });
+      }
       await this._ensureAlarm();
       return { ok: true, ...res };
     } catch {
@@ -88,6 +138,20 @@ export class ClinicStore extends DurableObject {
       ? String(this.env.CLINIC_ALLOWED_HOSTS).split(",").map((h) => h.trim()).filter(Boolean)
       : ["resolveiq-sahyog-clinic.chauhanaman41.workers.dev"];
 
+    const intCfg = loadIntegrationConfig(getIntegrationFlagsFromEnv(this.env), secrets);
+    const integrationProvider = (intCfg.contactSyncEnabled || intCfg.followupSendEnabled)
+      ? {
+          simulated: false,
+          contacts: createKippsContactsClient({ apiKey: secrets.kippsDeveloperKey, orgId: intCfg.orgId }),
+          campaign: createKippsCampaignClient({
+            triggerUrl: secrets.kippsTriggerUrl,
+            apiKey: secrets.kippsDeveloperKey,
+            orgId: intCfg.orgId,
+            phoneField: intCfg.triggerPhoneField
+          })
+        }
+      : null;
+
     const handler = createClinicHandler({
       getStore: () => this._getStore(),
       secrets,
@@ -97,7 +161,13 @@ export class ClinicStore extends DurableObject {
       pinnedNumberId: this.env.CLINIC_NUMBER_ID || "wa-num-1",
       publicCache: this.publicCache,
       ragIndex: this.ragIndex,
-      metrics: this.metrics
+      metrics: this.metrics,
+      integrationConfig: intCfg,
+      integrationProvider,
+      integrationSecrets: {
+        identitySecret: secrets.identitySecret,
+        clinicTestRecipient: secrets.clinicTestRecipient
+      }
     });
 
     const resp = await handler(request);

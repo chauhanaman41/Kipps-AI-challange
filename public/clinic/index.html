@@ -64,6 +64,24 @@
 
       <div id="toastBanner" class="alert hidden" role="status"></div>
 
+      <section id="subjectBanner" class="card row-between" aria-label="Active Verified Subject">
+        <div>
+          <strong>Active Subject:</strong>
+          <span id="subjectBannerText" class="muted">PER-A1 · MRN-DEMO-101 (Adult 1)</span>
+        </div>
+        <div class="row-wrap">
+          <span id="badgeActionMode" class="pill pill-info">LOCAL / SIMULATED</span>
+          <label for="subjectSelect" class="sr-only">Switch verified subject</label>
+          <select id="subjectSelect">
+            <option value="PER-A1">Riya Mehta (MRN-DEMO-101)</option>
+            <option value="PER-A2">Kabir Rao (MRN-DEMO-202)</option>
+            <option value="PER-DEP1">Aarav Mehta (MRN-DEMO-303 · Dependent)</option>
+            <option value="PER-GRD1">Neha Mehta (MRN-DEMO-404 · Guardian)</option>
+            <option value="PER-DEL1">Suresh Iyer (MRN-DEMO-505 · Delegate)</option>
+          </select>
+        </div>
+      </section>
+
       <nav class="tabs" aria-label="Desk Views" role="tablist">
         <button type="button" class="tab active" data-tab="today" role="tab" aria-selected="true">Today</button>
         <button type="button" class="tab" data-tab="intake" role="tab" aria-selected="false">New Enquiry &amp; Sim</button>
@@ -72,6 +90,8 @@
         <button type="button" class="tab" data-tab="calendar" role="tab" aria-selected="false">Calendar</button>
         <button type="button" class="tab" data-tab="followups" role="tab" aria-selected="false">Follow-ups</button>
         <button type="button" class="tab" data-tab="human" role="tab" aria-selected="false">Human Queue</button>
+        <button id="tabBtnHospital" type="button" class="tab" data-tab="hospital" role="tab" aria-selected="false">Hospital Hub</button>
+        <button id="tabBtnIntegrations" type="button" class="tab" data-tab="integrations" role="tab" aria-selected="false">Integrations</button>
         <button id="tabBtnDiagnostics" type="button" class="tab hidden" data-tab="diagnostics" role="tab" aria-selected="false">Diagnostics</button>
       </nav>
 
@@ -325,6 +345,67 @@
               <div id="metricsStaleBanner" class="alert alert-error hidden">STALE SCHEDULER: Last tick exceeded 5 minutes!</div>
               <div id="metricsSummaryBox" class="stack"></div>
               <div id="metricsTracesList" class="stack"></div>
+            </div>
+          </section>
+
+          <!-- Tab 9: Hospital Hub (Modules A-H, H001-H116) -->
+          <section id="tab-hospital" class="tab-panel hidden" role="tabpanel">
+            <div class="card">
+              <div class="row-between">
+                <h3>Sahyog Hospital Modules (Appointments · Queue · Orders · Billing · Ward)</h3>
+                <div class="row-wrap">
+                  <button id="btnRefreshHospital" type="button" class="btn btn-secondary">Refresh View</button>
+                  <select id="capFilterMode" aria-label="Filter capability mode">
+                    <option value="">All Modes (116)</option>
+                    <option value="Core">Core</option>
+                    <option value="Sim">Sim</option>
+                    <option value="Provider">Provider</option>
+                  </select>
+                </div>
+              </div>
+              <div id="hospitalSummaryBox" class="stack"></div>
+            </div>
+            <div class="two-col">
+              <div class="card">
+                <h3>Appointments &amp; OPD Queue</h3>
+                <div id="hospVisitsList" class="stack"></div>
+              </div>
+              <div class="card">
+                <h3>Diagnostics Orders &amp; Billing Ledger</h3>
+                <div id="hospOrdersList" class="stack"></div>
+              </div>
+            </div>
+            <div class="card">
+              <h3>Ward Beds, Escalations &amp; Analytics</h3>
+              <div id="hospWardList" class="stack"></div>
+            </div>
+            <div class="card">
+              <h3>H001–H116 Capability Registry</h3>
+              <div id="hospCapsList" class="stack"></div>
+            </div>
+          </section>
+
+          <!-- Tab 10: Kipps Contacts & Campaign Integrations -->
+          <section id="tab-integrations" class="tab-panel hidden" role="tabpanel">
+            <div class="card">
+              <div class="row-between">
+                <h3>Kipps Contacts Sync &amp; Proactive Follow-Up Queue</h3>
+                <div class="row-wrap">
+                  <button id="btnRefreshIntegrations" type="button" class="btn btn-secondary">Refresh Status</button>
+                  <button id="btnDrainIntegrations" type="button" class="btn btn-primary hidden">Drain Queue (Supervisor)</button>
+                </div>
+              </div>
+              <div id="integrationsConfigBox" class="stack"></div>
+            </div>
+            <div class="two-col">
+              <div class="card">
+                <h3>Contact Projections &amp; Jobs</h3>
+                <div id="integrationsJobsList" class="stack"></div>
+              </div>
+              <div class="card">
+                <h3>Demo Inbox (Simulated Sends)</h3>
+                <div id="demoInboxList" class="stack"></div>
+              </div>
             </div>
           </section>
         </div>

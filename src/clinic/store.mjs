@@ -527,10 +527,10 @@ export class ClinicStoreCore {
   /**
    * Run periodic hold expiration, retention pruning & durable clinic task scheduling.
    */
-  tick(now = this.nowFn(), { metrics = null } = {}) {
+  tick(now = this.nowFn(), { metrics = null, demoAccelerated = false } = {}) {
     return this.sql.transactionSync(() => {
       ensureClinicInitialized(this.sql, now);
-      return tickClinicTasks(this.sql, now, { metrics });
+      return tickClinicTasks(this.sql, now, { metrics, demoAccelerated });
     });
   }
 

@@ -1,5 +1,13 @@
+import {
+  CLINIC_MIGRATION_3_STATEMENTS,
+  CLINIC_MIGRATION_4_STATEMENTS,
+  seedHospitalFixtures
+} from "./hospital/schema.mjs";
+
 export const CLINIC_SCHEMA_V1 = "1";
-export const CLINIC_SCHEMA_VERSION = "2";
+export const CLINIC_SCHEMA_V2 = "2";
+export const CLINIC_SCHEMA_V3 = "3";
+export const CLINIC_SCHEMA_VERSION = "4";
 
 export const CLINIC_MIGRATION_1_STATEMENTS = [
   `CREATE TABLE clinic_meta (
@@ -328,8 +336,8 @@ export function allocateProfileAlias(sql, preferredLang = "en") {
 }
 
 /**
- * Initialize clinic schema atomically at v2 or migrate v1 -> v2 preserving all v1 data.
- * Sets version = '2' last; refuses unknown schema versions.
+ * Initialize clinic schema atomically at v4 or migrate cleanly v1 -> v2 -> v3 -> v4 preserving all data.
+ * Sets version last per step; refuses unknown schema versions and downgrades.
  */
 export function ensureClinicInitialized(sql, now, { targetVersion = CLINIC_SCHEMA_VERSION } = {}) {
   const existing = sql
@@ -340,11 +348,14 @@ export function ensureClinicInitialized(sql, now, { targetVersion = CLINIC_SCHEM
       sql.exec(stmt);
     }
   }
-  const schemaRow = sql.exec("SELECT value FROM clinic_meta WHERE key = 'schema'").toArray()[0] ?? null;
-  const schemaVer = schemaRow ? schemaRow.value : "";
+  const supported = new Set([CLINIC_SCHEMA_V1, CLINIC_SCHEMA_V2, CLINIC_SCHEMA_V3, CLINIC_SCHEMA_VERSION]);
+  let schemaVer = (sql.exec("SELECT value FROM clinic_meta WHERE key = 'schema'").toArray()[0] ?? null)?.value || "";
 
-  if (schemaVer !== CLINIC_SCHEMA_V1 && schemaVer !== CLINIC_SCHEMA_VERSION) {
+  if (!supported.has(schemaVer)) {
     throw new Error(`Unsupported clinic schema version: ${schemaVer}`);
+  }
+  if (!supported.has(targetVersion)) {
+    throw new Error(`Unsupported target clinic schema version: ${targetVersion}`);
   }
 
   const seeded = sql.exec("SELECT value FROM clinic_meta WHERE key = 'clinic_seeded'").toArray();
@@ -353,18 +364,33 @@ export function ensureClinicInitialized(sql, now, { targetVersion = CLINIC_SCHEM
   }
   sql.exec("INSERT OR IGNORE INTO clinic_meta VALUES ('mode', 'PAUSED')");
 
-  if (targetVersion === CLINIC_SCHEMA_V1) {
-    if (schemaVer === CLINIC_SCHEMA_VERSION) {
-      throw new Error(`Cannot downgrade clinic schema version ${schemaVer} to ${targetVersion}`);
-    }
-    return;
+  const curNum = Number(schemaVer);
+  const tgtNum = Number(targetVersion);
+  if (curNum > tgtNum) {
+    throw new Error(`Cannot downgrade clinic schema version ${schemaVer} to ${targetVersion}`);
   }
 
-  if (schemaVer === CLINIC_SCHEMA_V1) {
+  if (curNum < 2 && tgtNum >= 2) {
     for (const stmt of CLINIC_MIGRATION_2_STATEMENTS) {
       sql.exec(stmt);
     }
-    // Set schema version last inside atomic transaction
+    sql.exec("INSERT OR REPLACE INTO clinic_meta VALUES ('schema', ?)", CLINIC_SCHEMA_V2);
+    schemaVer = CLINIC_SCHEMA_V2;
+  }
+
+  if (Number(schemaVer) < 3 && tgtNum >= 3) {
+    for (const stmt of CLINIC_MIGRATION_3_STATEMENTS) {
+      sql.exec(stmt);
+    }
+    sql.exec("INSERT OR REPLACE INTO clinic_meta VALUES ('schema', ?)", CLINIC_SCHEMA_V3);
+    schemaVer = CLINIC_SCHEMA_V3;
+  }
+
+  if (Number(schemaVer) < 4 && tgtNum >= 4) {
+    for (const stmt of CLINIC_MIGRATION_4_STATEMENTS) {
+      sql.exec(stmt);
+    }
+    seedHospitalFixtures(sql, now);
     sql.exec("INSERT OR REPLACE INTO clinic_meta VALUES ('schema', ?)", CLINIC_SCHEMA_VERSION);
   }
 }

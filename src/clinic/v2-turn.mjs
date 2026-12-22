@@ -30,7 +30,8 @@ import { PUBLIC_CORPUS_DIGEST } from "./public-facts.mjs";
 import { ensureClinicInitialized } from "./schema.mjs";
 import { upsertStaffWork } from "./staff-work.mjs";
 import { ClinicError } from "./store.mjs";
-import { scheduleDayBeforeTask } from "./tasks.mjs";
+import { scheduleDayBeforeTask, scheduleDemoReminderJob } from "./tasks.mjs";
+import { enqueueIntegrationJob } from "./integrations/dispatcher.mjs";
 
 const HOLD_TTL_MS = 5 * 60000;
 const OFFER_TTL_MS = 10 * 60000;
@@ -74,6 +75,7 @@ export function processClinicV2Turn(store, {
   ragIndex = null,
   metrics = null,
   faults = null,
+  demoAccelerated = false,
   onPlanBuilt = null,
   onOutcome = null
 }) {
@@ -662,11 +664,62 @@ export function processClinicV2Turn(store, {
               idFn: (p) => store.idFn(p),
               now
             });
+            // Persist durable CONTACT_SYNC job and optional consented DEMO_REMINDER before any network I/O
+            const enqRow = sql.exec("SELECT * FROM enquiry WHERE id = ?", res.enquiryId).toArray()[0] ?? null;
+            if (enqRow && profile.sender_digest) {
+              const link = sql.exec("SELECT last_version FROM contact_link WHERE profile_id = ?", profile.id).toArray()[0] ?? null;
+              const nextVer = Math.max((link?.last_version || 0), (sql.exec("SELECT MAX(event_version) AS m FROM integration_job WHERE kind = 'CONTACT_SYNC' AND subject_id = ?", profile.id).one().m || 0)) + 1;
+              enqueueIntegrationJob(sql, {
+                kind: "CONTACT_SYNC",
+                subjectId: profile.id,
+                eventVersion: nextVer,
+                dueAt: now,
+                payload: {
+                  ri_ref: enqRow.request_code || enqRow.id,
+                  ri_service: enqRow.service || "CONSULT",
+                  ri_stage: res.action === "MOVE_CONFIRMED" ? "MOVED" : "BOOKED",
+                  ri_visit_ist: formatClinicIST(vRow.start_at),
+                  ri_followup: demoAccelerated ? "SCHEDULED_DEMO" : "NONE"
+                },
+                idFn: (p) => store.idFn(p),
+                now
+              });
+              if (demoAccelerated) {
+                scheduleDemoReminderJob(sql, {
+                  visit: vRow,
+                  enquiry: enqRow,
+                  profile,
+                  contactVersion: nextVer,
+                  now,
+                  demoAccelerated: true,
+                  idFn: (p) => store.idFn(p)
+                });
+              }
+            }
           }
         } else if (res.confirmed && res.action === "CANCEL_CONFIRMED") {
           const vRow = sql.exec("SELECT * FROM visit WHERE id = ?", res.visitId).toArray()[0] ?? null;
           if (vRow) {
             ev = { type: "VISIT_CANCELLED", visitId: vRow.id };
+            const enqRow = sql.exec("SELECT * FROM enquiry WHERE id = ?", vRow.enquiry_id).toArray()[0] ?? null;
+            if (enqRow && profile.sender_digest) {
+              const nextVer = (sql.exec("SELECT MAX(event_version) AS m FROM integration_job WHERE kind = 'CONTACT_SYNC' AND subject_id = ?", profile.id).one().m || 0) + 1;
+              enqueueIntegrationJob(sql, {
+                kind: "CONTACT_SYNC",
+                subjectId: profile.id,
+                eventVersion: nextVer,
+                dueAt: now,
+                payload: {
+                  ri_ref: enqRow.request_code || enqRow.id,
+                  ri_service: enqRow.service || "CONSULT",
+                  ri_stage: "CANCELLED",
+                  ri_visit_ist: "",
+                  ri_followup: "NONE"
+                },
+                idFn: (p) => store.idFn(p),
+                now
+              });
+            }
           }
         }
         return finishTurn({
@@ -1032,6 +1085,33 @@ export function processClinicV2Turn(store, {
           idFn: (p) => store.idFn(p),
           now
         });
+      }
+
+      // Emit ENQUIRED contact_link job inside the save transaction before any network I/O
+      if (storeTurnRes.enquiryId && profile.sender_digest && (storeTurnRes.action === "SAVED_ENQUIRY" || storeTurnRes.action === "OFFER_SLOTS")) {
+        const enqRow = sql.exec("SELECT * FROM enquiry WHERE id = ?", storeTurnRes.enquiryId).toArray()[0] ?? null;
+        if (enqRow && enqRow.status !== "SCHEDULED") {
+          const existingCount = sql
+            .exec("SELECT MAX(event_version) AS m FROM integration_job WHERE kind = 'CONTACT_SYNC' AND subject_id = ?", profile.id)
+            .one().m || 0;
+          if (existingCount === 0) {
+            enqueueIntegrationJob(sql, {
+              kind: "CONTACT_SYNC",
+              subjectId: profile.id,
+              eventVersion: 1,
+              dueAt: now,
+              payload: {
+                ri_ref: enqRow.request_code || enqRow.id,
+                ri_service: enqRow.service || "CONSULT",
+                ri_stage: "ENQUIRED",
+                ri_visit_ist: "",
+                ri_followup: "NONE"
+              },
+              idFn: (p) => store.idFn(p),
+              now
+            });
+          }
+        }
       }
 
       if (profile.memory_consent === 1 && cues.extractedPeriod) {

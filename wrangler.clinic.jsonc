@@ -2,7 +2,13 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "resolveiq-sahyog-clinic",
   "workers_dev": true,
-  "vars": { "CLINIC_ALLOWED_HOSTS": "resolveiq-sahyog-clinic.chauhanaman41.workers.dev" },
+  "vars": {
+    "CLINIC_ALLOWED_HOSTS": "resolveiq-sahyog-clinic.chauhanaman41.workers.dev",
+    "CONTACT_SYNC": "0",
+    "FOLLOWUP_SEND": "0",
+    "DEMO_ACCELERATED": "0",
+    "MAX_LIVE_SENDS": "0"
+  },
   "main": "src/clinic/worker.mjs",
   "compatibility_date": "2026-04-06",
   "preview_urls": false,

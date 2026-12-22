@@ -1,6 +1,7 @@
-import { formatTimeOnlyIST, istDateTimeToUtcMs, renderClinicCopy, toIstDateStr } from "./copy.mjs";
+import { formatClinicIST, formatTimeOnlyIST, istDateTimeToUtcMs, renderClinicCopy, toIstDateStr } from "./copy.mjs";
 import { expireOldHolds } from "./calendar.mjs";
 import { purgeExpiredMemory } from "./memory.mjs";
+import { enqueueIntegrationJob } from "./integrations/dispatcher.mjs";
 
 const MIN_MS = 60000;
 const HOUR_MS = 3600000;
@@ -177,7 +178,7 @@ export function evaluateTaskGate(sql, task, now) {
  * Process all due clinic tasks in batches of 50 ordered by due_at and ID.
  * Never performs external network calls.
  */
-export function tickClinicTasks(sql, now, { metrics = null } = {}) {
+export function tickClinicTasks(sql, now, { metrics = null, demoAccelerated = false } = {}) {
   expireOldHolds(sql, now);
   try {
     purgeExpiredMemory(sql, now);
@@ -349,8 +350,66 @@ export function tickClinicTasks(sql, now, { metrics = null } = {}) {
     if (batch.length < 50) break;
   }
 
+  // 8. Re-check pending/held FOLLOWUP_SEND integration jobs against HUMAN lock, withdrawal, and consent (zero network calls)
+  try {
+    const fJobs = sql
+      .exec("SELECT * FROM integration_job WHERE kind = 'FOLLOWUP_SEND' AND status IN ('PENDING','RETRY') AND due_at <= ? ORDER BY due_at ASC, id ASC LIMIT 50", now)
+      .toArray();
+    for (const fj of fJobs) {
+      let payload = {};
+      try { payload = JSON.parse(fj.payload_json || "{}"); } catch { payload = {}; }
+      const visit = payload.visitId ? sql.exec("SELECT * FROM visit WHERE id = ?", payload.visitId).toArray()[0] ?? null : null;
+      const enq = visit ? sql.exec("SELECT * FROM enquiry WHERE id = ?", visit.enquiry_id).toArray()[0] ?? null : null;
+      if (!visit || visit.status !== "BOOKED" || !enq || enq.status === "WITHDRAWN") {
+        sql.exec("UPDATE integration_job SET status = 'SUPERSEDED', reason = 'VISIT_CHANGED', updated_at = ? WHERE id = ?", now, fj.id);
+        superseded += 1;
+      } else if (enq.owner === "HUMAN") {
+        sql.exec("UPDATE integration_job SET status = 'HELD', reason = 'HUMAN_OWNED', updated_at = ? WHERE id = ?", now, fj.id);
+        held += 1;
+      } else {
+        const perm = checkClinicPermission(sql, enq.alias, "WA", "REMINDER", now);
+        if (!perm.ok) {
+          sql.exec("UPDATE integration_job SET status = 'HELD', reason = ?, updated_at = ? WHERE id = ?", perm.reason, now, fj.id);
+          held += 1;
+        }
+      }
+    }
+  } catch {
+    // Keep tick resilient on pre-v3 DBs
+  }
+
   sql.exec("INSERT OR REPLACE INTO clinic_meta VALUES ('last_tick', ?)", String(now));
   return { batches, transitionedToDue, held, expired, reviewed, superseded };
+}
+
+/**
+ * Enqueue a distinct consented DEMO_REMINDER due 2 minutes after confirmation for judging when DEMO_ACCELERATED is enabled.
+ * Uses integration_job (FOLLOWUP_SEND) with zero ALTER TABLE risk and preserves DAY_BEFORE on normal schedules.
+ */
+export function scheduleDemoReminderJob(sql, { visit, enquiry, profile, contactVersion = 1, now, demoAccelerated = false, idFn }) {
+  if (!demoAccelerated || !visit || !enquiry || !profile) return null;
+  const visitIst = formatClinicIST(visit.start_at);
+  return enqueueIntegrationJob(sql, {
+    kind: "FOLLOWUP_SEND",
+    subjectId: visit.id,
+    eventVersion: visit.version || 1,
+    dueAt: now + 2 * MIN_MS,
+    correlationId: `DEMO_REMINDER:${visit.id}:v${visit.version || 1}`,
+    payload: {
+      milestone: "DEMO_REMINDER",
+      isDemo: true,
+      visitId: visit.id,
+      expectedVisitVersion: visit.version || 1,
+      enquiryId: enquiry.id,
+      profileId: profile.id,
+      ri_ref: enquiry.request_code || enquiry.id,
+      ri_service: enquiry.service || "CONSULT",
+      ri_visit_ist: visitIst,
+      contactVersion
+    },
+    idFn,
+    now
+  });
 }
 
 /**

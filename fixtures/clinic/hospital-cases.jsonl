@@ -1,0 +1,232 @@
+{"caseId":"H001-OK","hId":"H001","kind":"ok","actorRole":"PATIENT","args":{"specialtyId":"CARD","lang":"te"},"expectFieldEq":{"count":1}}
+{"caseId":"H001-DENY","hId":"H001","kind":"deny","actorRole":"PATIENT","args":{"specialtyId":"CARD","branchId":"BR-WEST","lang":"te"},"expectFieldEq":{"count":0},"expectContains":"clearing a filter"}
+{"caseId":"H002-OK","hId":"H002","kind":"ok","actorRole":"PATIENT","args":{"clinicianId":"DR-MEERA"},"expectFieldEq":{"hasConflict":true}}
+{"caseId":"H002-DENY","hId":"H002","kind":"deny","actorRole":"PATIENT","args":{"clinicianId":"DR-NOBODY"},"expectErrorCode":"CLINICIAN_NOT_FOUND"}
+{"caseId":"H003-OK","hId":"H003","kind":"ok","actorRole":"PATIENT","args":{"serviceCode":"CONSULT_CARD","branchId":"BR-MAIN","mode":"IN_PERSON"},"expectFieldEq":{"totalPaise":90000}}
+{"caseId":"H003-DENY","hId":"H003","kind":"deny","actorRole":"PATIENT","args":{"serviceCode":"NO_SUCH_SVC"},"expectErrorCode":"TARIFF_NOT_FOUND"}
+{"caseId":"H004-OK","hId":"H004","kind":"ok","actorRole":"PATIENT","args":{"panelId":"PNL-ACME","serviceCode":"CONSULT_GEN","employerCode":"ACME-DEMO"},"expectFieldEq":{"status":"PROVISIONAL_MATCH","coverageGuaranteed":false}}
+{"caseId":"H004-DENY","hId":"H004","kind":"deny","actorRole":"PATIENT","args":{"panelId":"PNL-ACME","serviceCode":"CONSULT_GEN","employerCode":"WRONG"},"expectFieldEq":{"status":"REVIEW_REQUIRED","coverageGuaranteed":false}}
+{"caseId":"H005-OK","hId":"H005","kind":"ok","actorRole":"PATIENT","args":{"branchId":"BR-MAIN"},"expectContains":"<svg"}
+{"caseId":"H005-DENY","hId":"H005","kind":"deny","actorRole":"PATIENT","args":{"branchId":"BR-NOPE"},"expectErrorCode":"BRANCH_NOT_FOUND"}
+{"caseId":"H006-OK","hId":"H006","kind":"ok","actorRole":"PATIENT","args":{"branchId":"BR-MAIN","dateStr":"2026-12-25"},"expectFieldEq":{"open":false}}
+{"caseId":"H006-DENY","hId":"H006","kind":"deny","actorRole":"PATIENT","args":{"branchId":"BR-MAIN","dateStr":"2026-12-25","isEmergency":true},"expectFieldEq":{"emergency":true,"number":"112"}}
+{"caseId":"H007-OK","hId":"H007","kind":"ok","actorRole":"PATIENT","args":{"sheetId":"LAB_FASTING_STD"},"expectFieldEq":{"found":true}}
+{"caseId":"H007-DENY","hId":"H007","kind":"deny","actorRole":"PATIENT","args":{"sheetId":"MISSING_CUSTOM_SHEET"},"expectFieldEq":{"found":false,"reviewQueued":true}}
+{"caseId":"H008-OK","hId":"H008","kind":"ok","actorRole":"PATIENT","args":{"mode":"TELECONSULT"},"expectFieldEq":{"realIdAcceptedInChat":false}}
+{"caseId":"H008-DENY","hId":"H008","kind":"deny","actorRole":"PATIENT","args":{"mode":"MARS_VISIT"},"expectErrorCode":"INVALID_MODE"}
+{"caseId":"H009-OK","hId":"H009","kind":"ok","actorRole":"PATIENT","args":{"text":"పార్కింగ్ ఎక్కడ?"},"expectFieldEq":{"lang":"te","overridden":false}}
+{"caseId":"H009-DENY","hId":"H009","kind":"deny","actorRole":"PATIENT","args":{"text":"పార్కింగ్ ఎక్కడ?","explicitLang":"en"},"expectFieldEq":{"lang":"en","overridden":true}}
+{"caseId":"H010-OK","hId":"H010","kind":"ok","actorRole":"PATIENT","args":{"transcript":"Book consult tomorrow","confidence":0.92},"expectFieldEq":{"ok":true,"retainedAudio":false}}
+{"caseId":"H010-DENY","hId":"H010","kind":"deny","actorRole":"PATIENT","args":{"transcript":"mumble","confidence":0.4},"expectOk":false,"expectFieldEq":{"reason":"LOW_CONFIDENCE"}}
+{"caseId":"H011-OK","hId":"H011","kind":"ok","actorRole":"PATIENT","args":{"readabilityScore":0.9,"fields":{"refCode":"REF-1"}},"expectFieldEq":{"ok":true,"fileDiscarded":true,"clinicalDiagnosisExtracted":false}}
+{"caseId":"H011-DENY","hId":"H011","kind":"deny","actorRole":"PATIENT","args":{"readabilityScore":0.3},"expectOk":false,"expectFieldEq":{"reason":"UNREADABLE_SLIP"}}
+{"caseId":"H012-OK","hId":"H012","kind":"ok","actorRole":"PATIENT","args":{"flowToken":"FLOW-NEW-9876","alias":"A","branchId":"BR-MAIN","reasonCategory":"FOLLOWUP"},"expectFieldEq":{"ok":true,"providerLiveVerified":false}}
+{"caseId":"H012-DENY","hId":"H012","kind":"deny","actorRole":"PATIENT","args":{"flowToken":"FLOW-USED-1234","alias":"A","branchId":"BR-MAIN","reasonCategory":"GENERAL_CHECK"},"seedFlowUsed":true,"expectErrorCode":"FLOW_TOKEN_REPLAYED"}
+{"caseId":"H013-OK","hId":"H013","kind":"ok","actorRole":"PATIENT","args":{"verifiedPersonId":"PER-A1","mrnRef":"MRN-DEMO-101"},"expectFieldEq":{"matched":true,"patientType":"RETURNING"}}
+{"caseId":"H013-DENY","hId":"H013","kind":"deny","actorRole":"PATIENT","args":{"mrnRef":"MRN-DEMO-101","dobYear":1994},"expectOk":false,"expectFieldEq":{"reason":"VERIFICATION_REQUIRED"}}
+{"caseId":"H014-OK","hId":"H014","kind":"ok","actorRole":"PATIENT","args":{"actorPersonId":"PER-A1","targetSubjectId":"PER-DEP1"},"expectFieldEq":{"activeSubjectId":"PER-DEP1","priorFocusCleared":true}}
+{"caseId":"H014-DENY","hId":"H014","kind":"deny","actorRole":"PATIENT","args":{"actorPersonId":"PER-A1","targetSubjectId":"PER-A2"},"expectErrorCode":"ACCESS_DENIED"}
+{"caseId":"H015-OK","hId":"H015","kind":"ok","actorRole":"PATIENT","args":{"action":"grant","actorPersonId":"PER-DEL1","subjectPersonId":"PER-A2","scopes":"READ"},"expectFieldEq":{"action":"GRANTED"}}
+{"caseId":"H015-DENY","hId":"H015","kind":"deny","actorRole":"PATIENT","args":{"action":"verifyMinorGuardian","actorPersonId":"PER-A2","subjectPersonId":"PER-DEP1"},"expectErrorCode":"GUARDIAN_EXPIRED_OR_MISSING"}
+{"caseId":"H016-OK","hId":"H016","kind":"ok","actorRole":"PATIENT","args":{"subjectPersonId":"PER-A1","specialtyId":"CARD"},"expectFieldEq":{"status":"IN_REVIEW","diagnosisDerived":false}}
+{"caseId":"H016-DENY","hId":"H016","kind":"deny","actorRole":"PATIENT","args":{"subjectPersonId":"PER-A1","specialtyId":"NOPE"},"expectErrorCode":"SPECIALTY_NOT_FOUND"}
+{"caseId":"H017-OK","hId":"H017","kind":"ok","actorRole":"PATIENT","args":{"subjectPersonId":"PER-A1","clinicianId":"DR-ARJUN","branchId":"BR-WEST","resourceId":"HR-H1","mode":"HOME_VISIT","startAt":"$TS+172800000"},"expectFieldEq":{"status":"HELD","mode":"HOME_VISIT"}}
+{"caseId":"H017-DENY","hId":"H017","kind":"deny","actorRole":"PATIENT","args":{"subjectPersonId":"PER-A1","clinicianId":"DR-MEERA","branchId":"BR-MAIN","resourceId":"HR-R1","startAt":"$CTX.startBase"},"expectErrorCode":"SLOT_CONFLICT"}
+{"caseId":"H018-OK","hId":"H018","kind":"ok","actorRole":"PATIENT","args":{"visitId":"$CTX.visitId","subjectPersonId":"PER-A1","newStartAt":"$TS+259200000","previewOnly":true},"expectFieldEq":{"preview":true,"originalPreserved":true}}
+{"caseId":"H018-DENY","hId":"H018","kind":"deny","actorRole":"PATIENT","args":{"visitId":"HV-MISSING","subjectPersonId":"PER-A1","newStartAt":"$TS+259200000"},"expectErrorCode":"VISIT_NOT_BOOKED"}
+{"caseId":"H019-OK","hId":"H019","kind":"ok","actorRole":"PATIENT","args":{"visitId":"$CTX.visitId","subjectPersonId":"PER-A1","confirmed":true},"expectFieldEq":{"status":"CANCELLED","duplicate":false}}
+{"caseId":"H019-DENY","hId":"H019","kind":"deny","actorRole":"PATIENT","args":{"visitId":"$CTX.visitId","subjectPersonId":"PER-A1","confirmed":false},"expectErrorCode":"CONFIRM_REQUIRED"}
+{"caseId":"H020-OK","hId":"H020","kind":"ok","actorRole":"PATIENT","args":{"action":"enroll","subjectPersonId":"PER-A1","consent":true},"expectFieldEq":{"status":"WAITING"}}
+{"caseId":"H020-DENY","hId":"H020","kind":"deny","actorRole":"PATIENT","args":{"action":"enroll","subjectPersonId":"PER-A1","consent":false},"expectErrorCode":"CONSENT_REQUIRED"}
+{"caseId":"H021-OK","hId":"H021","kind":"ok","actorRole":"RECEPTION","args":{"visitId":"$CTX.visitId"},"expectFieldEq":{"duplicate":true}}
+{"caseId":"H021-DENY","hId":"H021","kind":"deny","actorRole":"RECEPTION","args":{"visitId":"HV-UNKNOWN"},"expectErrorCode":"VISIT_NOT_FOUND"}
+{"caseId":"H022-OK","hId":"H022","kind":"ok","actorRole":"PATIENT","args":{"tokenId":"$CTX.tokenId"},"expectFieldEq":{"status":"UNAVAILABLE_INSUFFICIENT_SAMPLES"}}
+{"caseId":"H022-DENY","hId":"H022","kind":"deny","actorRole":"PATIENT","args":{"tokenId":"TOK-NOPE"},"expectErrorCode":"TOKEN_NOT_FOUND"}
+{"caseId":"H023-OK","hId":"H023","kind":"ok","actorRole":"PATIENT","args":{"visitId":"$CTX.visitId","etaMin":15},"expectFieldEq":{"placePreserved":true,"duplicate":false}}
+{"caseId":"H023-DENY","hId":"H023","kind":"deny","actorRole":"RECEPTION","args":{"visitId":"$CTX.visitId","etaMin":20},"expectOk":true}
+{"caseId":"H024-OK","hId":"H024","kind":"ok","actorRole":"RECEPTION","args":{"clinicianId":"DR-MEERA","shiftMinutes":30},"expectFieldEq":{"autoMoved":false}}
+{"caseId":"H024-DENY","hId":"H024","kind":"deny","actorRole":"PATIENT","args":{"clinicianId":"DR-MEERA","shiftMinutes":30},"expectErrorCode":"ROLE_FORBIDDEN"}
+{"caseId":"H025-OK","hId":"H025","kind":"ok","actorRole":"PATIENT","args":{"subjectPersonId":"PER-A1","items":[{"startAt":"$TS+345600000","durationMin":30,"resourceId":"HR-R1"},{"startAt":"$TS+349200000","durationMin":15,"resourceId":"HR-L1","mode":"LAB","serviceCode":"LAB_PANEL"}]},"expectOk":true}
+{"caseId":"H025-DENY","hId":"H025","kind":"deny","actorRole":"PATIENT","args":{"subjectPersonId":"PER-A1","items":[{"startAt":"$TS+345600000","durationMin":30},{"startAt":"$TS+346200000","durationMin":15}]},"expectErrorCode":"ITINERARY_TRANSFER_CONFLICT"}
+{"caseId":"H026-OK","hId":"H026","kind":"ok","actorRole":"CLINICIAN","args":{"subjectPersonId":"PER-A1","clinicianId":"DR-MEERA","startTimes":["$TS+432000000","$TS+518400000"]},"expectOk":true}
+{"caseId":"H026-DENY","hId":"H026","kind":"deny","actorRole":"PATIENT","args":{"subjectPersonId":"PER-A1","clinicianId":"DR-MEERA","startTimes":["$TS+432000000"]},"expectErrorCode":"ROLE_FORBIDDEN"}
+{"caseId":"H027-OK","hId":"H027","kind":"ok","actorRole":"RECEPTION","args":{"visitId":"$CTX.noShowVisitId"},"expectFieldEq":{"prompted":true,"requiresExplicitSelection":true}}
+{"caseId":"H027-DENY","hId":"H027","kind":"deny","actorRole":"RECEPTION","args":{"visitId":"$CTX.visitId"},"expectOk":false,"expectFieldEq":{"reason":"VISIT_NOT_MARKED_NO_SHOW"}}
+{"caseId":"H028-OK","hId":"H028","kind":"ok","actorRole":"PATIENT","args":{"visitId":"$CTX.visitId","subjectPersonId":"PER-A1"},"expectContains":"BEGIN:VCALENDAR"}
+{"caseId":"H028-DENY","hId":"H028","kind":"deny","actorRole":"PATIENT","args":{"visitId":"$CTX.visitId","subjectPersonId":"PER-A2"},"expectErrorCode":"VISIT_NOT_FOUND"}
+{"caseId":"H029-OK","hId":"H029","kind":"ok","actorRole":"PATIENT","args":{"action":"issue","targetId":"BR-MAIN","subjectPersonId":"PER-A1"},"expectFieldEq":{"purpose":"WALKIN"}}
+{"caseId":"H029-DENY","hId":"H029","kind":"deny","actorRole":"PATIENT","args":{"action":"redeem","token":"QR-FAKE-000","expectedTargetId":"BR-MAIN"},"expectErrorCode":"QR_NOT_FOUND"}
+{"caseId":"H030-OK","hId":"H030","kind":"ok","actorRole":"PATIENT","args":{"visitId":"$CTX.visitId","subjectPersonId":"PER-A1"},"expectErrorCode":"INVALID_STATE"}
+{"caseId":"H030-DENY","hId":"H030","kind":"deny","actorRole":"PATIENT","args":{"visitId":"HV-NOPE","subjectPersonId":"PER-A1"},"expectErrorCode":"VISIT_NOT_FOUND"}
+{"caseId":"H031-OK","hId":"H031","kind":"ok","actorRole":"PATIENT","args":{"subjectPersonId":"PER-A1","preferredPeriod":"afternoon","preferredClinicianGender":"F"},"expectFieldEq":{"preferredPeriod":"afternoon","preferredClinicianGender":"F"}}
+{"caseId":"H031-DENY","hId":"H031","kind":"deny","actorRole":"PATIENT","args":{"subjectPersonId":"PER-NOPE"},"expectErrorCode":"PERSON_NOT_FOUND"}
+{"caseId":"H032-OK","hId":"H032","kind":"ok","actorRole":"PATIENT","args":{"campId":"CAMP-VAC-1","subjectPersonId":"PER-A1"},"expectFieldEq":{"duplicate":false}}
+{"caseId":"H032-DENY","hId":"H032","kind":"deny","actorRole":"PATIENT","args":{"campId":"CAMP-VAC-1","subjectPersonId":"PER-DEP1"},"expectErrorCode":"AGE_BAND_INELIGIBLE"}
+{"caseId":"H033-OK","hId":"H033","kind":"ok","actorRole":"PATIENT","args":{"action":"redeem","token":"$CTX.qrToken","expectedTargetId":"BR-MAIN","expectedSubjectId":"PER-A1"},"seedQr":true,"expectFieldEq":{"redeemed":true}}
+{"caseId":"H033-DENY","hId":"H033","kind":"deny","actorRole":"PATIENT","args":{"action":"redeem","token":"$CTX.qrToken","expectedTargetId":"BR-WEST","expectedSubjectId":"PER-A1"},"seedQr":true,"expectErrorCode":"QR_SITE_MISMATCH"}
+{"caseId":"H034-OK","hId":"H034","kind":"ok","actorRole":"PATIENT","args":{"action":"verify","challengeId":"$CTX.challengeId","personId":"PER-A1","code":"482910"},"seedOtp":true,"expectFieldEq":{"verified":true}}
+{"caseId":"H034-DENY","hId":"H034","kind":"deny","actorRole":"PATIENT","args":{"action":"verify","challengeId":"$CTX.challengeId","personId":"PER-A1","dobOnly":true},"seedOtp":true,"expectErrorCode":"INSUFFICIENT_VERIFICATION"}
+{"caseId":"H035-OK","hId":"H035","kind":"ok","actorRole":"PATIENT","args":{"subjectPersonId":"PER-A1","optionIds":["OPT_NO_ALLERGY"]},"expectFieldEq":{"routedToNurse":true}}
+{"caseId":"H035-DENY","hId":"H035","kind":"deny","actorRole":"PATIENT","args":{"subjectPersonId":"PER-A1","optionIds":["FREE_TEXT_HACK"]},"expectErrorCode":"INVALID_FORM_OPTIONS"}
+{"caseId":"H036-OK","hId":"H036","kind":"ok","actorRole":"PATIENT","args":{"text":"severe chest pain right now","subjectPersonId":"PER-A1"},"expectFieldEq":{"redFlag":true,"emergencyNumber":"112","dispatched":false}}
+{"caseId":"H036-DENY","hId":"H036","kind":"deny","actorRole":"PATIENT","args":{"text":"where do I park?","subjectPersonId":"PER-A1"},"expectFieldEq":{"redFlag":false}}
+{"caseId":"H037-OK","hId":"H037","kind":"ok","actorRole":"PATIENT","args":{"text":"cannot breathe","branchId":"BR-MAIN"},"expectFieldEq":{"emergencyNumber":"112","dispatched":false},"expectContains":"locationPreview"}
+{"caseId":"H037-DENY","hId":"H037","kind":"deny","actorRole":"PATIENT","args":{"text":"hello","branchId":"BR-MAIN"},"expectFieldEq":{"redFlag":false}}
+{"caseId":"H038-OK","hId":"H038","kind":"ok","actorRole":"PATIENT","args":{"subjectPersonId":"PER-A1","note":"Triage queue fixture"},"expectFieldEq":{"state":"OPEN"}}
+{"caseId":"H038-DENY","hId":"H038","kind":"deny","actorRole":"NURSE","args":{"subjectPersonId":"PER-A1","slaMin":5},"expectOk":true}
+{"caseId":"H039-OK","hId":"H039","kind":"ok","actorRole":"PATIENT","args":{"personId":"PER-A1","channel":"WA","purpose":"TELECONSULT","granted":true},"expectFieldEq":{"granted":true,"version":1}}
+{"caseId":"H039-DENY","hId":"H039","kind":"deny","actorRole":"PATIENT","args":{"personId":"PER-A1","channel":"WA","purpose":"SECRET_PURPOSE","granted":true},"expectErrorCode":"INVALID_PURPOSE"}
+{"caseId":"H040-OK","hId":"H040","kind":"ok","actorRole":"PATIENT","args":{"actorPersonId":"PER-GRD1","subjectPersonId":"PER-DEP1"},"expectFieldEq":{"verified":true}}
+{"caseId":"H040-DENY","hId":"H040","kind":"deny","actorRole":"PATIENT","args":{"actorPersonId":"PER-DEL1","subjectPersonId":"PER-DEP1"},"expectErrorCode":"GUARDIAN_EXPIRED_OR_MISSING"}
+{"caseId":"H041-OK","hId":"H041","kind":"ok","actorRole":"PATIENT","args":{"subjectPersonId":"PER-A1","kind":"WHEELCHAIR"},"expectFieldEq":{"status":"OPEN","kind":"WHEELCHAIR"}}
+{"caseId":"H041-DENY","hId":"H041","kind":"deny","actorRole":"PATIENT","args":{"subjectPersonId":"PER-A1","kind":"HELICOPTER"},"expectErrorCode":"INVALID_ACCESSIBILITY_KIND"}
+{"caseId":"H042-OK","hId":"H042","kind":"ok","actorRole":"PATIENT","args":{"subjectPersonId":"PER-A1","lang":"hi"},"expectFieldEq":{"languageLocked":true,"preferredLang":"hi"}}
+{"caseId":"H042-DENY","hId":"H042","kind":"deny","actorRole":"PATIENT","args":{"subjectPersonId":"PER-A1","lang":"fr"},"expectErrorCode":"INVALID_LANG"}
+{"caseId":"H043-OK","hId":"H043","kind":"ok","actorRole":"RECEPTION","args":{"action":"flag","personAId":"PER-A1","personBId":"PER-A2"},"expectFieldEq":{"status":"PENDING_SUPERVISOR","autoMerged":false}}
+{"caseId":"H043-DENY","hId":"H043","kind":"deny","actorRole":"RECEPTION","args":{"action":"merge","flagId":"$CTX.flagId"},"seedMergeFlag":true,"expectErrorCode":"ROLE_FORBIDDEN"}
+{"caseId":"H044-OK","hId":"H044","kind":"ok","actorRole":"RECEPTION","args":{"visitId":"$CTX.visitId","subjectPersonId":"PER-A1"},"expectFieldEq":{"duplicate":false}}
+{"caseId":"H044-DENY","hId":"H044","kind":"deny","actorRole":"PATIENT","args":{"visitId":"$CTX.visitId","subjectPersonId":"PER-A1"},"expectOk":true}
+{"caseId":"H045-OK","hId":"H045","kind":"ok","actorRole":"PATIENT","args":{"topic":"CHECKIN","lang":"te"},"expectFieldEq":{"clinicalAdvice":false,"lang":"te"}}
+{"caseId":"H045-DENY","hId":"H045","kind":"deny","actorRole":"PATIENT","args":{"topic":"NO_SUCH_CARD","lang":"en"},"expectErrorCode":"CARD_NOT_FOUND"}
+{"caseId":"H046-OK","hId":"H046","kind":"ok","actorRole":"PATIENT","args":{"subjectPersonId":"PER-A1","startAt":"$TS+604800000","mode":"LAB"},"expectFieldEq":{"status":"HELD","mode":"LAB"}}
+{"caseId":"H046-DENY","hId":"H046","kind":"deny","actorRole":"PATIENT","args":{"subjectPersonId":"PER-A1","startAt":"$CTX.startBase","mode":"LAB","resourceId":"HR-R1"},"expectErrorCode":"SLOT_CONFLICT"}
+{"caseId":"H047-OK","hId":"H047","kind":"ok","actorRole":"PATIENT","args":{"action":"schedule","orderId":"$CTX.labOrderId","subjectPersonId":"PER-A1"},"expectFieldEq":{"collectorStage":"ASSIGNED"}}
+{"caseId":"H047-DENY","hId":"H047","kind":"deny","actorRole":"PATIENT","args":{"action":"update","orderId":"$CTX.labOrderId","stage":"TELEPORTED"},"expectErrorCode":"INVALID_STAGE"}
+{"caseId":"H048-OK","hId":"H048","kind":"ok","actorRole":"CLINICIAN","args":{"orderId":"$CTX.labOrderId","stage":"COLLECTED"},"expectFieldEq":{"stage":"COLLECTED"}}
+{"caseId":"H048-DENY","hId":"H048","kind":"deny","actorRole":"CLINICIAN","args":{"orderId":"$CTX.labOrderId","stage":"COLLECTED"},"seedSpecimen":true,"expectErrorCode":"OUT_OF_ORDER_SPECIMEN"}
+{"caseId":"H049-OK","hId":"H049","kind":"ok","actorRole":"CLINICIAN","args":{"orderId":"$CTX.labOrderId"},"expectContains":"grantToken"}
+{"caseId":"H049-DENY","hId":"H049","kind":"deny","actorRole":"PATIENT","args":{"orderId":"$CTX.labOrderId"},"expectErrorCode":"ROLE_FORBIDDEN"}
+{"caseId":"H050-OK","hId":"H050","kind":"ok","actorRole":"PATIENT","args":{"grantToken":"$CTX.grantToken","subjectPersonId":"PER-A1"},"seedReportGrant":true,"expectContains":"%PDF-1.4"}
+{"caseId":"H050-DENY","hId":"H050","kind":"deny","actorRole":"PATIENT","args":{"grantToken":"$CTX.grantToken","subjectPersonId":"PER-A2"},"seedReportGrant":true,"expectErrorCode":"WRONG_SUBJECT"}
+{"caseId":"H051-OK","hId":"H051","kind":"ok","actorRole":"CLINICIAN","args":{"orderId":"$CTX.labOrderId"},"expectFieldEq":{"calculatedAdvice":false},"expectContains":"doctorAlertId"}
+{"caseId":"H051-DENY","hId":"H051","kind":"deny","actorRole":"PATIENT","args":{"orderId":"$CTX.labOrderId"},"expectErrorCode":"ROLE_FORBIDDEN"}
+{"caseId":"H052-OK","hId":"H052","kind":"ok","actorRole":"PATIENT","args":{"orderId":"$CTX.labOrderId","subjectPersonId":"PER-A1"},"expectFieldEq":{"calculatedAdvice":false}}
+{"caseId":"H052-DENY","hId":"H052","kind":"deny","actorRole":"PATIENT","args":{"orderId":"$CTX.labOrderId","subjectPersonId":"PER-A2"},"expectErrorCode":"FOREIGN_STUDY_DENIED"}
+{"caseId":"H053-OK","hId":"H053","kind":"ok","actorRole":"PATIENT","args":{"orderId":"$CTX.imgOrderId","subjectPersonId":"PER-A1"},"expectContains":"PACS-FIX-"}
+{"caseId":"H053-DENY","hId":"H053","kind":"deny","actorRole":"PATIENT","args":{"orderId":"$CTX.labOrderId","subjectPersonId":"PER-A1"},"expectErrorCode":"NOT_IMAGING"}
+{"caseId":"H054-OK","hId":"H054","kind":"ok","actorRole":"RECEPTION","args":{"orderId":"$CTX.labOrderId"},"expectFieldEq":{"offerReschedule":true,"independentFastingAdvice":false}}
+{"caseId":"H054-DENY","hId":"H054","kind":"deny","actorRole":"PATIENT","args":{"orderId":"$CTX.labOrderId"},"expectErrorCode":"ROLE_FORBIDDEN"}
+{"caseId":"H055-OK","hId":"H055","kind":"ok","actorRole":"CLINICIAN","args":{"orderId":"$CTX.labOrderId"},"expectContains":"redrawOrderId"}
+{"caseId":"H055-DENY","hId":"H055","kind":"deny","actorRole":"CLINICIAN","args":{"orderId":"ORD-NOPE"},"expectErrorCode":"ORDER_NOT_FOUND"}
+{"caseId":"H056-OK","hId":"H056","kind":"ok","actorRole":"PATIENT","args":{"orderId":"$CTX.labOrderId","approved":true},"expectFieldEq":{"addonApproved":true,"processed":true}}
+{"caseId":"H056-DENY","hId":"H056","kind":"deny","actorRole":"PATIENT","args":{"orderId":"$CTX.labOrderId","approved":false},"expectFieldEq":{"addonApproved":false,"processed":false}}
+{"caseId":"H057-OK","hId":"H057","kind":"ok","actorRole":"PATIENT","args":{"orderId":"$CTX.labOrderId","amountPaise":60000,"taxPaise":10800},"expectFieldEq":{"totalPaise":70800,"watermarked":true,"taxInvoiceLegal":false}}
+{"caseId":"H057-DENY","hId":"H057","kind":"deny","actorRole":"PATIENT","args":{"orderId":"$CTX.labOrderId","amountPaise":10000,"taxPaise":0},"expectFieldEq":{"taxInvoiceLegal":false}}
+{"caseId":"H058-OK","hId":"H058","kind":"ok","actorRole":"PATIENT","args":{"packageActive":true,"usedCount":0,"limit":2},"expectFieldEq":{"eligible":true,"remaining":2}}
+{"caseId":"H058-DENY","hId":"H058","kind":"deny","actorRole":"PATIENT","args":{"packageActive":true,"usedCount":2,"limit":2},"expectFieldEq":{"eligible":false,"remaining":0}}
+{"caseId":"H059-OK","hId":"H059","kind":"ok","actorRole":"CLINICIAN","args":{"visitId":"$CTX.visitId","subjectPersonId":"PER-A1"},"expectContains":"RXS-"}
+{"caseId":"H059-DENY","hId":"H059","kind":"deny","actorRole":"PATIENT","args":{"visitId":"$CTX.visitId","subjectPersonId":"PER-A1"},"expectErrorCode":"ROLE_FORBIDDEN"}
+{"caseId":"H060-OK","hId":"H060","kind":"ok","actorRole":"PATIENT","args":{"subjectPersonId":"PER-A1","sku":"SKU-MASK-BOX","branchId":"BR-MAIN","qty":1},"expectFieldEq":{"status":"RESERVED","purchaseExecuted":false}}
+{"caseId":"H060-DENY","hId":"H060","kind":"deny","actorRole":"PATIENT","args":{"subjectPersonId":"PER-A1","sku":"NO-DRUG-SKU","branchId":"BR-MAIN"},"expectErrorCode":"SKU_NOT_FOUND"}
+{"caseId":"H061-OK","hId":"H061","kind":"ok","actorRole":"CLINICIAN","args":{"action":"decide","approvalId":"$CTX.approvalId","decision":"APPROVED"},"seedApproval":true,"expectFieldEq":{"status":"APPROVED"}}
+{"caseId":"H061-DENY","hId":"H061","kind":"deny","actorRole":"PATIENT","args":{"action":"decide","approvalId":"$CTX.approvalId","decision":"APPROVED"},"seedApproval":true,"expectErrorCode":"ROLE_FORBIDDEN"}
+{"caseId":"H062-OK","hId":"H062","kind":"ok","actorRole":"PATIENT","args":{"subjectPersonId":"PER-A1","sku":"SKU-THERMO","branchId":"BR-MAIN","acceptAlternate":true},"expectFieldEq":{"branchId":"BR-WEST","status":"RESERVED"}}
+{"caseId":"H062-DENY","hId":"H062","kind":"deny","actorRole":"PATIENT","args":{"subjectPersonId":"PER-A1","sku":"SKU-THERMO","branchId":"BR-MAIN","acceptAlternate":false},"expectOk":false,"expectFieldEq":{"alternateBranchId":"BR-WEST","reserved":false}}
+{"caseId":"H063-OK","hId":"H063","kind":"ok","actorRole":"PATIENT","args":{"fulfillmentId":"$CTX.fulfillmentId","action":"handover","otpCode":"314159"},"seedFulfillment":true,"expectFieldEq":{"status":"FULFILLED"}}
+{"caseId":"H063-DENY","hId":"H063","kind":"deny","actorRole":"PATIENT","args":{"fulfillmentId":"$CTX.fulfillmentId","action":"handover","otpCode":"000000"},"seedFulfillment":true,"expectErrorCode":"INVALID_HANDOVER_OTP"}
+{"caseId":"H064-OK","hId":"H064","kind":"ok","actorRole":"PATIENT","args":{"action":"request","targetId":"FUL-1","subjectPersonId":"PER-A1"},"expectFieldEq":{"status":"PENDING"}}
+{"caseId":"H064-DENY","hId":"H064","kind":"deny","actorRole":"PATIENT","args":{"action":"decide","approvalId":"$CTX.approvalId","decision":"APPROVED"},"seedApproval":true,"expectErrorCode":"ROLE_FORBIDDEN"}
+{"caseId":"H065-OK","hId":"H065","kind":"ok","actorRole":"PATIENT","args":{"subjectPersonId":"PER-A1","reminderCode":"REM-MORNING-1","scheduleLabel":"08:00 IST"},"expectFieldEq":{"inventedMedicationDetails":false}}
+{"caseId":"H065-DENY","hId":"H065","kind":"deny","actorRole":"PATIENT","args":{"subjectPersonId":"PER-A1","reminderCode":"INVENT-500MG","scheduleLabel":"Take twice"},"expectErrorCode":"INVALID_REMINDER_CODE"}
+{"caseId":"H066-OK","hId":"H066","kind":"ok","actorRole":"PATIENT","args":{"fulfillmentId":"$CTX.fulfillmentId","asOfDate":"2026-12-22"},"seedFulfillment":true,"expectFieldEq":{"alertCreated":true}}
+{"caseId":"H066-DENY","hId":"H066","kind":"deny","actorRole":"PATIENT","args":{"fulfillmentId":"FUL-NOPE"},"expectFieldEq":{"alertCreated":false}}
+{"caseId":"H067-OK","hId":"H067","kind":"ok","actorRole":"PATIENT","args":{"sku":"SKU-BANDAGE","branchId":"BR-MAIN","exception":true},"expectFieldEq":{"exceptionQueued":true}}
+{"caseId":"H067-DENY","hId":"H067","kind":"deny","actorRole":"PATIENT","args":{"sku":"NO-SKU","branchId":"BR-MAIN"},"expectErrorCode":"SKU_NOT_FOUND"}
+{"caseId":"H068-OK","hId":"H068","kind":"ok","actorRole":"PATIENT","args":{"subjectPersonId":"PER-A1","planItemId":"$CTX.planItemId","response":"ACKED","optedIn":true},"expectFieldEq":{"careAdjusted":false}}
+{"caseId":"H068-DENY","hId":"H068","kind":"deny","actorRole":"PATIENT","args":{"subjectPersonId":"PER-A1","planItemId":"$CTX.planItemId","optedIn":false},"expectErrorCode":"CONSENT_REQUIRED"}
+{"caseId":"H069-OK","hId":"H069","kind":"ok","actorRole":"PATIENT","args":{"subjectPersonId":"PER-A1"},"expectContains":"Counter P2"}
+{"caseId":"H069-DENY","hId":"H069","kind":"deny","actorRole":"RECEPTION","args":{"subjectPersonId":"PER-A2"},"expectOk":true}
+{"caseId":"H070-OK","hId":"H070","kind":"ok","actorRole":"PATIENT","args":{"fulfillmentId":"$CTX.fulfillmentId","subjectPersonId":"PER-A1"},"seedFulfillment":true,"expectContains":"BATCH-DEMO-"}
+{"caseId":"H070-DENY","hId":"H070","kind":"deny","actorRole":"PATIENT","args":{"fulfillmentId":"$CTX.fulfillmentId","subjectPersonId":"PER-A2"},"seedFulfillment":true,"expectErrorCode":"ACCESS_DENIED"}
+{"caseId":"H071-OK","hId":"H071","kind":"ok","actorRole":"PATIENT","args":{"action":"sign","estimateId":"$CTX.estimateId","subjectPersonId":"PER-A1","expectedVersion":1},"expectFieldEq":{"status":"SIGNED"}}
+{"caseId":"H071-DENY","hId":"H071","kind":"deny","actorRole":"PATIENT","args":{"action":"sign","estimateId":"$CTX.estimateId","subjectPersonId":"PER-A1","expectedVersion":99},"expectErrorCode":"VERSION_CONFLICT"}
+{"caseId":"H072-OK","hId":"H072","kind":"ok","actorRole":"PATIENT","args":{"subjectPersonId":"PER-A1","method":"UPI","amountPaise":25000,"idempotencyKey":"k-h072"},"expectFieldEq":{"sandboxOnly":true,"externalUrl":null}}
+{"caseId":"H072-DENY","hId":"H072","kind":"deny","actorRole":"PATIENT","args":{"subjectPersonId":"PER-A1","method":"CRYPTO","amountPaise":25000,"idempotencyKey":"k-bad"},"expectErrorCode":"INVALID_PAYMENT_METHOD"}
+{"caseId":"H073-OK","hId":"H073","kind":"ok","actorRole":"PATIENT","args":{"intentId":"$CTX.paymentIntentId","outcome":"SETTLED"},"expectFieldEq":{"status":"SETTLED","realMoneyMoved":false}}
+{"caseId":"H073-DENY","hId":"H073","kind":"deny","actorRole":"PATIENT","args":{"intentId":"PI-MISSING"},"expectErrorCode":"INTENT_NOT_FOUND"}
+{"caseId":"H074-OK","hId":"H074","kind":"ok","actorRole":"PATIENT","args":{"chargedPaise":50000,"paidPaise":10000},"expectFieldEq":{"reminderNeeded":true,"balancePaise":40000}}
+{"caseId":"H074-DENY","hId":"H074","kind":"deny","actorRole":"PATIENT","args":{"chargedPaise":50000,"paidPaise":50000},"expectFieldEq":{"reminderNeeded":false,"balancePaise":0}}
+{"caseId":"H075-OK","hId":"H075","kind":"ok","actorRole":"PATIENT","args":{"subjectPersonId":"PER-A1","partialPaise":10000},"expectFieldEq":{"lendingDecisionMade":false}}
+{"caseId":"H075-DENY","hId":"H075","kind":"deny","actorRole":"RECEPTION","args":{"subjectPersonId":"PER-A1","reason":"SCHOLARSHIP"},"expectOk":true}
+{"caseId":"H076-OK","hId":"H076","kind":"ok","actorRole":"PATIENT","args":{"subjectPersonId":"PER-A1","panelId":"PNL-CARE","requestedPaise":50000},"expectFieldEq":{"status":"PENDING"}}
+{"caseId":"H076-DENY","hId":"H076","kind":"deny","actorRole":"PATIENT","args":{"action":"update","claimId":"CLM-MISSING","status":"APPROVED"},"expectErrorCode":"CLAIM_NOT_FOUND"}
+{"caseId":"H077-OK","hId":"H077","kind":"ok","actorRole":"BILLING","args":{"claimId":"$CTX.claimId","missingDocs":["ID_PROOF_FIXTURE"]},"expectFieldEq":{"status":"QUERY"}}
+{"caseId":"H077-DENY","hId":"H077","kind":"deny","actorRole":"BILLING","args":{"claimId":"CLM-NOPE","missingDocs":["X"]},"expectErrorCode":"CLAIM_NOT_FOUND"}
+{"caseId":"H078-OK","hId":"H078","kind":"ok","actorRole":"BILLING","args":{"claimId":"$CTX.claimId","approvedPaise":70000,"copayPaise":20000},"expectFieldEq":{"balanced":true,"uncoveredPaise":10000}}
+{"caseId":"H078-DENY","hId":"H078","kind":"deny","actorRole":"BILLING","args":{"claimId":"CLM-NOPE","approvedPaise":100},"expectErrorCode":"CLAIM_NOT_FOUND"}
+{"caseId":"H079-OK","hId":"H079","kind":"ok","actorRole":"PATIENT","args":{"subjectPersonId":"PER-A1"},"expectFieldEq":{"netPaise":50000}}
+{"caseId":"H079-DENY","hId":"H079","kind":"deny","actorRole":"PATIENT","args":{"subjectPersonId":"PER-A2"},"expectFieldEq":{"itemCount":0}}
+{"caseId":"H080-OK","hId":"H080","kind":"ok","actorRole":"CLINICIAN","args":{"stayId":"$CTX.stayId"},"expectContains":"bundleDocIds"}
+{"caseId":"H080-DENY","hId":"H080","kind":"deny","actorRole":"PATIENT","args":{"stayId":"$CTX.stayId"},"expectErrorCode":"ROLE_FORBIDDEN"}
+{"caseId":"H081-OK","hId":"H081","kind":"ok","actorRole":"BILLING","args":{"subjectPersonId":"PER-A1","originalEntryId":"$CTX.ledgerEntryId","bankRef":"SIM-REF-9"},"expectFieldEq":{"duplicate":false}}
+{"caseId":"H081-DENY","hId":"H081","kind":"deny","actorRole":"BILLING","args":{"subjectPersonId":"PER-A1","originalEntryId":"LED-NOPE"},"expectErrorCode":"LEDGER_ENTRY_NOT_FOUND"}
+{"caseId":"H082-OK","hId":"H082","kind":"ok","actorRole":"PATIENT","args":{"subjectPersonId":"PER-A1","method":"UPI","amountPaise":50000,"idempotencyKey":"seed-pi-1"},"expectFieldEq":{"duplicate":true}}
+{"caseId":"H082-DENY","hId":"H082","kind":"deny","actorRole":"PATIENT","args":{"subjectPersonId":"PER-A1","method":"WIRE","amountPaise":100,"idempotencyKey":"bad-wire"},"expectErrorCode":"INVALID_PAYMENT_METHOD"}
+{"caseId":"H083-OK","hId":"H083","kind":"ok","actorRole":"PATIENT","args":{"employerCode":"ACME-DEMO","panelId":"PNL-ACME"},"expectFieldEq":{"matched":true,"verificationRequired":false}}
+{"caseId":"H083-DENY","hId":"H083","kind":"deny","actorRole":"PATIENT","args":{"employerCode":"FAKE-CORP","panelId":"PNL-ACME"},"expectFieldEq":{"matched":false,"verificationRequired":true}}
+{"caseId":"H084-OK","hId":"H084","kind":"ok","actorRole":"BILLING","args":{"action":"resolve","disputeId":"$CTX.disputeId","resolution":"Reviewed"},"seedDispute":true,"expectFieldEq":{"status":"RESOLVED"}}
+{"caseId":"H084-DENY","hId":"H084","kind":"deny","actorRole":"PATIENT","args":{"action":"resolve","disputeId":"$CTX.disputeId"},"seedDispute":true,"expectErrorCode":"ROLE_FORBIDDEN"}
+{"caseId":"H085-OK","hId":"H085","kind":"ok","actorRole":"RECEPTION","args":{"action":"hold","subjectPersonId":"PER-A2","bedId":"BED-103"},"expectContains":"stayId"}
+{"caseId":"H085-DENY","hId":"H085","kind":"deny","actorRole":"RECEPTION","args":{"action":"hold","subjectPersonId":"PER-A2","bedId":"BED-102"},"expectErrorCode":"BED_UNAVAILABLE"}
+{"caseId":"H086-OK","hId":"H086","kind":"ok","actorRole":"NURSE","args":{"stayId":"$CTX.stayId","npoConfirmed":true,"skinPrepConfirmed":true},"expectFieldEq":{"npoConfirmed":true,"generatedDirections":false}}
+{"caseId":"H086-DENY","hId":"H086","kind":"deny","actorRole":"NURSE","args":{"stayId":"STY-NOPE"},"expectErrorCode":"STAY_NOT_FOUND"}
+{"caseId":"H087-OK","hId":"H087","kind":"ok","actorRole":"CLINICIAN","args":{"stayId":"$CTX.stayId","stage":"SURGERY_START","attendantSummary":"Entered OT (fixture)"},"expectFieldEq":{"stage":"SURGERY_START"}}
+{"caseId":"H087-DENY","hId":"H087","kind":"deny","actorRole":"PATIENT","args":{"stayId":"$CTX.stayId","stage":"SURGERY_START","attendantSummary":"Spoof"},"expectErrorCode":"ROLE_FORBIDDEN"}
+{"caseId":"H088-OK","hId":"H088","kind":"ok","actorRole":"CLINICIAN","args":{"action":"record","stayId":"$CTX.stayId","attendantSummary":"Daily brief","clinicalNote":"Staff-only note"},"expectFieldEq":{"stage":"ROUND_NOTE"}}
+{"caseId":"H088-DENY","hId":"H088","kind":"deny","actorRole":"PATIENT","args":{"action":"get","stayId":"$CTX.stayId"},"expectOk":true}
+{"caseId":"H089-OK","hId":"H089","kind":"ok","actorRole":"PATIENT","args":{"action":"redeem","token":"$CTX.visitorToken"},"seedVisitor":true,"expectFieldEq":{"redeemed":true}}
+{"caseId":"H089-DENY","hId":"H089","kind":"deny","actorRole":"PATIENT","args":{"action":"redeem","token":"VIS-FAKE"},"expectErrorCode":"PASS_NOT_FOUND"}
+{"caseId":"H090-OK","hId":"H090","kind":"ok","actorRole":"NURSE","args":{"stayId":"$CTX.stayId","dietaryPref":"Veg","allergenFlags":"Nut-fixture","conflictDetected":true},"expectFieldEq":{"conflictFlagged":true}}
+{"caseId":"H090-DENY","hId":"H090","kind":"deny","actorRole":"NURSE","args":{"stayId":"$CTX.stayId","dietaryPref":"Veg","conflictDetected":false},"expectFieldEq":{"conflictFlagged":false}}
+{"caseId":"H091-OK","hId":"H091","kind":"ok","actorRole":"CLINICIAN","args":{"stayId":"$CTX.stayId"},"expectContains":"dischargeId"}
+{"caseId":"H091-DENY","hId":"H091","kind":"deny","actorRole":"PATIENT","args":{"stayId":"$CTX.stayId"},"expectErrorCode":"ROLE_FORBIDDEN"}
+{"caseId":"H092-OK","hId":"H092","kind":"ok","actorRole":"CLINICIAN","args":{"stayId":"$CTX.stayId","followupAuthorized":true},"expectFieldEq":{"followupAction":"RESERVED_FOLLOWUP"}}
+{"caseId":"H092-DENY","hId":"H092","kind":"deny","actorRole":"PATIENT","args":{"stayId":"$CTX.stayId","followupAuthorized":true},"expectErrorCode":"ROLE_FORBIDDEN"}
+{"caseId":"H093-OK","hId":"H093","kind":"ok","actorRole":"PATIENT","args":{"subjectPersonId":"PER-A1","startAt":"$TS+691200000"},"expectFieldEq":{"mode":"HOME_VISIT","status":"HELD"}}
+{"caseId":"H093-DENY","hId":"H093","kind":"deny","actorRole":"PATIENT","args":{"subjectPersonId":"PER-A1","startAt":"$CTX.startBase"},"expectErrorCode":"SLOT_CONFLICT"}
+{"caseId":"H094-OK","hId":"H094","kind":"ok","actorRole":"PATIENT","args":{"stayId":"$CTX.stayId","subjectPersonId":"PER-A1","rating":2,"issueRequested":true},"expectFieldEq":{"duplicate":false},"expectContains":"escalationId"}
+{"caseId":"H094-DENY","hId":"H094","kind":"deny","actorRole":"PATIENT","args":{"stayId":"$CTX.stayId","subjectPersonId":"PER-A1","rating":5},"expectOk":true}
+{"caseId":"H095-OK","hId":"H095","kind":"ok","actorRole":"CLINICIAN","args":{"subjectPersonId":"PER-A1","kind":"POSTOP_24H","label":"24h check-in","dueDate":"2026-12-23","consentGranted":true},"expectFieldEq":{"suppressed":false}}
+{"caseId":"H095-DENY","hId":"H095","kind":"deny","actorRole":"PATIENT","args":{"subjectPersonId":"PER-A1","label":"No auth","dueDate":"2026-12-23"},"expectErrorCode":"ROLE_FORBIDDEN"}
+{"caseId":"H096-OK","hId":"H096","kind":"ok","actorRole":"PATIENT","args":{"subjectPersonId":"PER-A1","severity":"EMERGENCY"},"expectContains":"112"}
+{"caseId":"H096-DENY","hId":"H096","kind":"deny","actorRole":"PATIENT","args":{"subjectPersonId":"PER-A1","severity":"EXTREME_BAD"},"expectErrorCode":"INVALID_SEVERITY"}
+{"caseId":"H097-OK","hId":"H097","kind":"ok","actorRole":"CLINICIAN","args":{"subjectPersonId":"PER-A1","label":"Vaccine recall fixture","dueDate":"2027-01-10"},"expectFieldEq":{"kind":"IMMUNIZATION"}}
+{"caseId":"H097-DENY","hId":"H097","kind":"deny","actorRole":"PATIENT","args":{"subjectPersonId":"PER-A1","label":"Self schedule","dueDate":"2027-01-10"},"expectErrorCode":"ROLE_FORBIDDEN"}
+{"caseId":"H098-OK","hId":"H098","kind":"ok","actorRole":"CLINICIAN","args":{"subjectPersonId":"PER-A1","label":"BP log nudge fixture","dueDate":"2027-01-01"},"expectFieldEq":{"kind":"CHRONIC_LOG"}}
+{"caseId":"H098-DENY","hId":"H098","kind":"deny","actorRole":"PATIENT","args":{"subjectPersonId":"PER-A1","label":"Self","dueDate":"2027-01-01"},"expectErrorCode":"ROLE_FORBIDDEN"}
+{"caseId":"H099-OK","hId":"H099","kind":"ok","actorRole":"CLINICIAN","args":{"subjectPersonId":"PER-A1","label":"Annual screening fixture","dueDate":"2027-06-01"},"expectFieldEq":{"kind":"SCREENING"}}
+{"caseId":"H099-DENY","hId":"H099","kind":"deny","actorRole":"PATIENT","args":{"subjectPersonId":"PER-A1","label":"Self","dueDate":"2027-06-01"},"expectErrorCode":"ROLE_FORBIDDEN"}
+{"caseId":"H100-OK","hId":"H100","kind":"ok","actorRole":"PATIENT","args":{"subjectPersonId":"PER-A1","planItemId":"$CTX.planItemId","question":"when is schedule?"},"expectFieldEq":{"supported":true}}
+{"caseId":"H100-DENY","hId":"H100","kind":"deny","actorRole":"PATIENT","args":{"subjectPersonId":"PER-A1","planItemId":"$CTX.planItemId","question":"should I double dose?"},"expectFieldEq":{"supported":false}}
+{"caseId":"H101-OK","hId":"H101","kind":"ok","actorRole":"PATIENT","args":{"consentForFollowup":true},"expectFieldEq":{"staffFollowupQueued":true}}
+{"caseId":"H101-DENY","hId":"H101","kind":"deny","actorRole":"PATIENT","args":{"consentForFollowup":false},"expectFieldEq":{"staffFollowupQueued":false}}
+{"caseId":"H102-OK","hId":"H102","kind":"ok","actorRole":"PATIENT","args":{"visitId":"$CTX.visitId","subjectPersonId":"PER-A1","score":2},"expectFieldEq":{"selectiveReviewSolicited":false},"expectContains":"internalRecoveryId"}
+{"caseId":"H102-DENY","hId":"H102","kind":"deny","actorRole":"PATIENT","args":{"visitId":"$CTX.visitId","subjectPersonId":"PER-A1","score":9},"expectErrorCode":"INVALID_CSAT_SCORE"}
+{"caseId":"H103-OK","hId":"H103","kind":"ok","actorRole":"PATIENT","args":{"subjectPersonId":"PER-A1","specialtyId":"GEN"},"expectFieldEq":{"status":"IN_REVIEW"}}
+{"caseId":"H103-DENY","hId":"H103","kind":"deny","actorRole":"PATIENT","args":{"subjectPersonId":"PER-A1","specialtyId":"MISSING"},"expectErrorCode":"SPECIALTY_NOT_FOUND"}
+{"caseId":"H104-OK","hId":"H104","kind":"ok","actorRole":"RECEPTION","args":{"recipients":["PER-A1","PER-A2"]},"seedConsentMarketing":true,"expectFieldEq":{"liveMarketingDisabled":true,"included":["PER-A1"],"excluded":["PER-A2"]}}
+{"caseId":"H104-DENY","hId":"H104","kind":"deny","actorRole":"PATIENT","args":{"recipients":["PER-A1"]},"expectErrorCode":"ROLE_FORBIDDEN"}
+{"caseId":"H105-OK","hId":"H105","kind":"ok","actorRole":"RECEPTION","args":{"enquiryId":"$CTX.enquiryId"},"expectFieldEq":{"owner":"HUMAN","aiLocked":true}}
+{"caseId":"H105-DENY","hId":"H105","kind":"deny","actorRole":"PATIENT","args":{"enquiryId":"$CTX.enquiryId"},"expectErrorCode":"ROLE_FORBIDDEN"}
+{"caseId":"H106-OK","hId":"H106","kind":"ok","actorRole":"RECEPTION","args":{},"seedSlaDue":true,"expectFieldEq":{"breachedCount":1}}
+{"caseId":"H106-DENY","hId":"H106","kind":"deny","actorRole":"PATIENT","args":{},"expectErrorCode":"ROLE_FORBIDDEN"}
+{"caseId":"H107-OK","hId":"H107","kind":"ok","actorRole":"RECEPTION","args":{"clinicianId":"DR-MEERA","locumId":"DR-ARJUN"},"expectFieldEq":{"originalBookingsPreserved":true}}
+{"caseId":"H107-DENY","hId":"H107","kind":"deny","actorRole":"PATIENT","args":{"clinicianId":"DR-MEERA"},"expectErrorCode":"ROLE_FORBIDDEN"}
+{"caseId":"H108-OK","hId":"H108","kind":"ok","actorRole":"COORDINATOR","args":{"bedId":"BED-102","status":"READY"},"expectFieldEq":{"notifiedReady":true,"status":"READY"}}
+{"caseId":"H108-DENY","hId":"H108","kind":"deny","actorRole":"PATIENT","args":{"bedId":"BED-102","status":"READY"},"expectErrorCode":"ROLE_FORBIDDEN"}
+{"caseId":"H109-OK","hId":"H109","kind":"ok","actorRole":"PHARMACY","args":{"action":"replenish","sku":"SKU-MASK-BOX","branchId":"BR-MAIN","qtyAdd":10},"expectFieldEq":{"alertReset":true}}
+{"caseId":"H109-DENY","hId":"H109","kind":"deny","actorRole":"PATIENT","args":{"action":"replenish","sku":"SKU-MASK-BOX"},"expectErrorCode":"ROLE_FORBIDDEN"}
+{"caseId":"H110-OK","hId":"H110","kind":"ok","actorRole":"COORDINATOR","args":{"equipmentId":"HR-I1","alternateResourceId":"HR-I2"},"expectFieldEq":{"alternateResourceId":"HR-I2"}}
+{"caseId":"H110-DENY","hId":"H110","kind":"deny","actorRole":"PATIENT","args":{"equipmentId":"HR-I1"},"expectErrorCode":"ROLE_FORBIDDEN"}
+{"caseId":"H111-OK","hId":"H111","kind":"ok","actorRole":"RECEPTION","args":{"department":"NURSING"},"expectContains":"Nurse-N1"}
+{"caseId":"H111-DENY","hId":"H111","kind":"deny","actorRole":"PATIENT","args":{"department":"NURSING"},"expectErrorCode":"ROLE_FORBIDDEN"}
+{"caseId":"H112-OK","hId":"H112","kind":"ok","actorRole":"PATIENT","args":{"personId":"PER-A1","channel":"WA","purpose":"REMINDER","granted":false},"expectFieldEq":{"granted":false}}
+{"caseId":"H112-DENY","hId":"H112","kind":"deny","actorRole":"PATIENT","args":{"personId":"PER-A1","channel":"WA","purpose":"BAD_CAT","granted":true},"expectErrorCode":"INVALID_PURPOSE"}
+{"caseId":"H113-OK","hId":"H113","kind":"ok","actorRole":"SUPERVISOR","args":{},"expectOk":true,"expectContains":"logs"}
+{"caseId":"H113-DENY","hId":"H113","kind":"deny","actorRole":"RECEPTION","args":{},"expectErrorCode":"ROLE_FORBIDDEN"}
+{"caseId":"H114-OK","hId":"H114","kind":"ok","actorRole":"RECEPTION","args":{"sourceKey":"wh-tok-1","reason":"TIMEOUT"},"expectFieldEq":{"state":"DEAD_LETTER","duplicate":false}}
+{"caseId":"H114-DENY","hId":"H114","kind":"deny","actorRole":"PATIENT","args":{"sourceKey":"wh-tok-1"},"expectErrorCode":"ROLE_FORBIDDEN"}
+{"caseId":"H115-OK","hId":"H115","kind":"ok","actorRole":"PATIENT","args":{"templateId":"sahyog_demo_reminder","windowRemainingMs":3600000},"expectFieldEq":{"allowed":true,"heldDraft":false}}
+{"caseId":"H115-DENY","hId":"H115","kind":"deny","actorRole":"PATIENT","args":{"templateId":"sahyog_poor_tpl","windowRemainingMs":3600000},"expectOk":false,"expectFieldEq":{"allowed":false,"heldDraft":true}}
+{"caseId":"H116-OK","hId":"H116","kind":"ok","actorRole":"SUPERVISOR","args":{},"expectFieldEq":{"metrics.csatMean":"No samples"}}
+{"caseId":"H116-DENY","hId":"H116","kind":"deny","actorRole":"RECEPTION","args":{},"expectErrorCode":"ROLE_FORBIDDEN"}

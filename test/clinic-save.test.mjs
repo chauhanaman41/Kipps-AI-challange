@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { openClinicDatabase } from "../src/sql-driver.mjs";
+import { CLINIC_SCHEMA_VERSION } from "../src/clinic/schema.mjs";
 import { ClinicError, ClinicStoreCore } from "../src/clinic/store.mjs";
 import { istDateTimeToUtcMs } from "../src/clinic/copy.mjs";
 
@@ -26,12 +27,12 @@ function createTestStore(nowStart = istDateTimeToUtcMs("2027-01-04", 8, 0)) {
   };
 }
 
-test("Stage A: initializes schema v2 with testers A-E, ROOM1/LAB1, and PAUSED mode", () => {
+test("Stage A: initializes clinic schema with testers A-E, ROOM1/LAB1, and PAUSED mode", () => {
   const { handle, store } = createTestStore();
   try {
     const h1 = store.getHealth();
     assert.equal(h1.ok, true);
-    assert.equal(h1.schema, "2");
+    assert.equal(h1.schema, CLINIC_SCHEMA_VERSION);
     assert.equal(h1.mode, "PAUSED");
     assert.equal(h1.externalDelivery, "DISABLED_LOCAL_ONLY");
     assert.deepEqual(
@@ -48,7 +49,7 @@ test("Stage A: initializes schema v2 with testers A-E, ROOM1/LAB1, and PAUSED mo
     );
     // Restart/re-init idempotently keeps rows intact
     const h2 = store.getHealth();
-    assert.equal(h2.schema, "2");
+    assert.equal(h2.schema, CLINIC_SCHEMA_VERSION);
   } finally {
     handle.close();
   }

@@ -18,7 +18,8 @@
     "clinic:backup": "node scripts/clinic-backup.mjs",
     "clinic:restore-check": "node scripts/clinic-restore-check.mjs",
     "clinic:persona": "node scripts/clinic-seed-persona.mjs",
-    "clinic:eval": "node scripts/clinic-eval.mjs"
+    "clinic:eval": "node scripts/clinic-eval.mjs",
+    "clinic:submission": "node scripts/clinic-submission.mjs"
   },
   "keywords": [],
   "author": "",

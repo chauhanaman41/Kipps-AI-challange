@@ -295,11 +295,13 @@ function renderDesk() {
     el("supervisorBlockCard").classList.remove("hidden");
     el("tabBtnDiagnostics").classList.remove("hidden");
     el("supervisorEnrollCard").classList.remove("hidden");
+    el("btnDrainIntegrations")?.classList.remove("hidden");
   } else {
     el("btnToggleMode").classList.add("hidden");
     el("supervisorBlockCard").classList.add("hidden");
     el("tabBtnDiagnostics").classList.add("hidden");
     el("supervisorEnrollCard").classList.add("hidden");
+    el("btnDrainIntegrations")?.classList.add("hidden");
   }
 
   if (desk.demoMode) {
@@ -587,6 +589,124 @@ async function loadDiagnostics() {
     }
     for (const f of m.recentFailures || []) {
       trBox.append(node("div", "list-item", `${fmtIst(f.at)} · traceId=${f.trace_id} · stage=${f.stage} · reason=${f.reason} · latency=${f.latency_bucket}`));
+    }
+  } catch (err) {
+    showToast(err.message, true);
+  }
+}
+
+async function loadHospitalHub() {
+  try {
+    const subjectId = el("subjectSelect")?.value || "PER-A1";
+    const [view, capsRes] = await Promise.all([
+      api(`/clinic/hospital/view?subjectId=${encodeURIComponent(subjectId)}`),
+      api("/clinic/hospital/capabilities")
+    ]);
+    const badge = el("badgeActionMode");
+    if (badge) {
+      badge.textContent = view.demoMode ? "LOCAL / SIMULATED" : "HOSTED (EXTERNAL OFF)";
+    }
+
+    const sum = el("hospitalSummaryBox");
+    if (sum) {
+      clear(sum);
+      sum.append(
+        node("div", "list-item", `Branches: ${view.branches.length} | Clinicians: ${view.clinicians.length} | People: ${view.people.length} | Active Subject: ${subjectId} | Capabilities: ${capsRes.count}`),
+        node("div", "list-item", view.analytics
+          ? `Analytics (H116) · Conversion: ${view.analytics.metrics.conversionRate} | 24h Drop-off: ${view.analytics.metrics.dropOff24hRate} | No-show: ${view.analytics.metrics.noShowRate} | Deflection: ${view.analytics.metrics.selfServiceDeflectionRate} | CSAT: ${view.analytics.metrics.csatMean}`
+          : "Analytics (H116) require Supervisor role.")
+      );
+    }
+
+    const visitsBox = el("hospVisitsList");
+    if (visitsBox) {
+      clear(visitsBox);
+      if (!view.visits.length) visitsBox.append(node("p", "muted", "No hospital appointments for this subject."));
+      for (const v of view.visits) {
+        visitsBox.append(node("div", "list-item", `${v.id} · ${v.service_code} (${v.mode}) · ${v.status} · ₹${(v.fee_paise / 100).toFixed(2)} · ${fmtIst(v.start_at)}`));
+      }
+      for (const t of view.tokens.slice(0, 8)) {
+        visitsBox.append(node("div", "list-item", `Token #${t.token_number} (${t.branch_id}) · ${t.status} · ${t.visit_id}`));
+      }
+    }
+
+    const ordBox = el("hospOrdersList");
+    if (ordBox) {
+      clear(ordBox);
+      if (!view.orders.length && !view.ledger.length && !view.claims.length) {
+        ordBox.append(node("p", "muted", "No diagnostic orders, claims, or ledger entries for this subject."));
+      }
+      for (const o of view.orders) {
+        ordBox.append(node("div", "list-item", `${o.accession_id} · ${o.order_type} ${o.test_code} · ${o.status}${o.critical_flag ? " [CRITICAL]" : ""}`));
+      }
+      for (const l of view.ledger) {
+        ordBox.append(node("div", "list-item", `${l.id} · ${l.entry_type} · ₹${(l.amount_paise / 100).toFixed(2)} · ${l.ref}`));
+      }
+      for (const c of view.claims) {
+        ordBox.append(node("div", "list-item", `${c.id} · Claim ${c.panel_id} · ${c.status} · Req ₹${(c.requested_paise / 100).toFixed(2)}`));
+      }
+    }
+
+    const wardBox = el("hospWardList");
+    if (wardBox) {
+      clear(wardBox);
+      for (const b of view.beds) {
+        wardBox.append(node("div", "list-item", `${b.id} (${b.ward} · ${b.kind}) · ${b.status}${b.occupant_stay_id ? ` · Stay ${b.occupant_stay_id}` : ""}`));
+      }
+      for (const s of view.stock) {
+        wardBox.append(node("div", "list-item", `${s.sku} @ ${s.branch_id} · On hand: ${s.qty_on_hand} (Reserved: ${s.qty_reserved})`));
+      }
+      for (const e of view.escalations.slice(0, 10)) {
+        wardBox.append(node("div", "list-item", `${e.id} [${e.department}] ${e.kind} · ${e.state} · ${e.note}`));
+      }
+    }
+
+    const capsBox = el("hospCapsList");
+    if (capsBox) {
+      clear(capsBox);
+      const modeFilter = el("capFilterMode")?.value || "";
+      const list = (capsRes.capabilities || []).filter((c) => !modeFilter || c.mode === modeFilter);
+      for (const c of list.slice(0, 116)) {
+        capsBox.append(node("div", "list-item", `${c.id} [${c.mode} · Phase ${c.phase}] ${c.title} (${c.service})`));
+      }
+    }
+  } catch (err) {
+    showToast(err.message, true);
+  }
+}
+
+async function loadIntegrations() {
+  try {
+    const data = await api("/clinic/integrations/status");
+    const cfgBox = el("integrationsConfigBox");
+    if (cfgBox) {
+      clear(cfgBox);
+      const label = data.simulated ? "SIMULATED (Local Fake Provider)" : "LIVE ADAPTER";
+      cfgBox.append(
+        node("div", "list-item", `Provider Mode: ${label} | Sync Pending: ${data.syncPending}`),
+        node("div", "list-item", `CONTACT_SYNC: ${data.config.contactSyncEnabled ? "ON" : "OFF"} | FOLLOWUP_SEND: ${data.config.followupSendEnabled ? "ON" : "OFF"} | DEMO_ACCELERATED: ${data.config.demoAccelerated ? "ON" : "OFF"} | MAX_LIVE_SENDS: ${data.config.maxLiveSends}`)
+      );
+    }
+
+    const jobsBox = el("integrationsJobsList");
+    if (jobsBox) {
+      clear(jobsBox);
+      for (const lk of data.links || []) {
+        jobsBox.append(node("div", "list-item", `Contact Link · ${lk.profile_id} -> Provider #${lk.provider_id} (v${lk.last_version})`));
+      }
+      if (!data.jobs?.length) jobsBox.append(node("p", "muted", "No integration jobs queued yet."));
+      for (const j of data.jobs || []) {
+        jobsBox.append(node("div", "list-item", `${j.id} · ${j.kind} v${j.event_version} · ${j.status}${j.reason ? ` (${j.reason})` : ""} · attempts=${j.attempts}`));
+      }
+    }
+
+    const inboxBox = el("demoInboxList");
+    if (inboxBox) {
+      clear(inboxBox);
+      if (!data.inbox?.length) inboxBox.append(node("p", "muted", "No simulated follow-up messages dispatched yet."));
+      for (const m of data.inbox || []) {
+        inboxBox.append(node("div", "list-item", `[${m.simulated ? "SIMULATED" : "LIVE"}] ${m.recipient_ref} (${m.state}) · ${m.body_preview}`));
+      }
     }
   } catch (err) {
     showToast(err.message, true);
@@ -891,6 +1011,28 @@ async function init() {
   }
   el("btnRefreshMetrics")?.addEventListener("click", () => loadDiagnostics());
   el("tabBtnDiagnostics")?.addEventListener("click", () => loadDiagnostics());
+  el("tabBtnHospital")?.addEventListener("click", () => loadHospitalHub());
+  el("btnRefreshHospital")?.addEventListener("click", () => loadHospitalHub());
+  el("capFilterMode")?.addEventListener("change", () => loadHospitalHub());
+  el("subjectSelect")?.addEventListener("change", () => {
+    const sel = el("subjectSelect");
+    const opt = sel?.options?.[sel.selectedIndex];
+    if (el("subjectBannerText") && opt) {
+      el("subjectBannerText").textContent = `${sel.value} · ${opt.textContent}`;
+    }
+    loadHospitalHub().catch(() => {});
+  });
+  el("tabBtnIntegrations")?.addEventListener("click", () => loadIntegrations());
+  el("btnRefreshIntegrations")?.addEventListener("click", () => loadIntegrations());
+  el("btnDrainIntegrations")?.addEventListener("click", async () => {
+    try {
+      const r = await api("/clinic/integrations/drain", { method: "POST", body: {} });
+      showToast(`Drained ${r.claimedCount || 0} job(s).`);
+      await loadIntegrations();
+    } catch (err) {
+      showToast(err.message, true);
+    }
+  });
   el("enrollForm")?.addEventListener("submit", async (e) => {
     e.preventDefault();
     try {

@@ -1,10 +1,20 @@
 import { guardV2TurnInput, parseStrictJsonBytes, sanitizeGenericBodyKeys } from "./guard-input.mjs";
-import { resolveInboundIdentityContext } from "./identity.mjs";
+import { deriveSenderDigest, resolveInboundIdentityContext } from "./identity.mjs";
 import { ClinicMetrics } from "./metrics.mjs";
 import { createPublicCache } from "./public-cache.mjs";
 import { createPublicRagIndex } from "./rag.mjs";
 import { ClinicError } from "./store.mjs";
 import { processClinicV2Turn } from "./v2-turn.mjs";
+import { formatClinicIST } from "./copy.mjs";
+import { enqueueIntegrationJob, drainIntegrationJobs, recordDeliveryEvent } from "./integrations/dispatcher.mjs";
+import { scheduleDemoReminderJob } from "./tasks.mjs";
+import { createFakeKippsProvider } from "./integrations/fake.mjs";
+import { loadIntegrationConfig } from "./integrations/config.mjs";
+import { executeHospitalCapability, listCapabilityMetadata } from "./hospital/registry.mjs";
+import { getBranchMap } from "./hospital/directory.mjs";
+import { downloadGrantedDocument } from "./hospital/diagnostics.mjs";
+import { exportVisitIcs } from "./hospital/scheduling.mjs";
+import { getHospitalAnalytics } from "./hospital/operations.mjs";
 
 const MAX_BODY_BYTES = 8192;
 
@@ -238,9 +248,17 @@ export function createClinicHandler(opts) {
     publicCache = createPublicCache(),
     ragIndex = createPublicRagIndex(),
     metrics = new ClinicMetrics(),
+    integrationConfig = null,
+    integrationProvider = null,
+    integrationSecrets = {},
     onPlanBuilt = null,
     onOutcome = null
   } = opts;
+  const resolvedIntConfig = integrationConfig || loadIntegrationConfig({}, {
+    identitySecret: secrets?.identitySecret || "",
+    ...integrationSecrets
+  });
+  const activeProvider = integrationProvider || createFakeKippsProvider({ orgId: resolvedIntConfig.orgId || "00000000-0000-4000-8000-000000000001" });
 
   return async function handleClinicRequest(request) {
     const traceId = globalThis.crypto.randomUUID();
@@ -374,6 +392,7 @@ export function createClinicHandler(opts) {
           publicCache,
           ragIndex,
           metrics,
+          demoAccelerated: resolvedIntConfig.demoAccelerated,
           onPlanBuilt,
           onOutcome
         });
@@ -416,6 +435,151 @@ export function createClinicHandler(opts) {
         );
         const directive = result.aiSuppressed ? "SILENT" : result.action === "HUMAN_HANDOFF" ? "HANDOFF" : "REPLY";
         return jsonResponse(200, { ...result, directive });
+      }
+
+      // Integration status, manual drain, and delivery-event callback endpoints
+      if (pathname === "/clinic/integrations/status") {
+        if (method !== "GET") return jsonResponse(405, { ok: false, error: "METHOD_NOT_ALLOWED" });
+        authenticateStaff(request, secrets);
+        const st = store.sql.transactionSync(() => {
+          const jobs = store.sql.exec("SELECT id, kind, subject_id, event_version, due_at, status, attempts, correlation_id, reason, updated_at FROM integration_job ORDER BY updated_at DESC LIMIT 50").toArray();
+          const links = store.sql.exec("SELECT profile_id, tenant, provider_id, last_version, verified_at, updated_at FROM contact_link ORDER BY updated_at DESC LIMIT 20").toArray();
+          const inbox = store.sql.exec("SELECT id, job_id, recipient_ref, template_id, lang, body_preview, state, simulated, created_at FROM demo_inbox ORDER BY created_at DESC LIMIT 20").toArray();
+          const allowance = store.sql.exec("SELECT run_id, sends_used, max_sends, updated_at FROM send_allowance ORDER BY updated_at DESC LIMIT 5").toArray();
+          const syncPending = store.sql.exec("SELECT COUNT(*) AS n FROM integration_job WHERE kind = 'CONTACT_SYNC' AND status IN ('PENDING','RETRY','REVIEW','UNKNOWN','HELD')").one().n;
+          return { jobs, links, inbox, allowance, syncPending };
+        });
+        return jsonResponse(200, {
+          ok: true,
+          simulated: Boolean(activeProvider.simulated),
+          config: {
+            contactSyncEnabled: resolvedIntConfig.contactSyncEnabled,
+            followupSendEnabled: resolvedIntConfig.followupSendEnabled,
+            demoAccelerated: resolvedIntConfig.demoAccelerated,
+            maxLiveSends: resolvedIntConfig.maxLiveSends,
+            liveUntilUtc: resolvedIntConfig.liveUntilUtc,
+            templateId: resolvedIntConfig.templateId,
+            templateLang: resolvedIntConfig.templateLang
+          },
+          ...st
+        });
+      }
+
+      if (pathname === "/clinic/integrations/drain") {
+        if (method !== "POST") return jsonResponse(405, { ok: false, error: "METHOD_NOT_ALLOWED" });
+        const staff = authenticateStaff(request, secrets);
+        if (staff.role !== "SUPERVISOR") throw new ClinicError(403, "SUPERVISOR_REQUIRED", "Manual drain requires SUPERVISOR role");
+        const drainRes = await drainIntegrationJobs(store.sql, {
+          config: resolvedIntConfig,
+          provider: activeProvider,
+          recipientPhone: integrationSecrets.clinicTestRecipient || secrets.clinicTestRecipient || "",
+          identitySecret: secrets.identitySecret || "",
+          tenant: pinnedTenant,
+          numberId: pinnedNumberId,
+          now,
+          simulated: Boolean(activeProvider.simulated)
+        });
+        return jsonResponse(200, drainRes);
+      }
+
+      if (pathname === "/clinic/integrations/webhook") {
+        if (method !== "POST") return jsonResponse(405, { ok: false, error: "METHOD_NOT_ALLOWED" });
+        authenticateWebhook(request, secrets);
+        const { parsed: body } = await readBoundedJson(request, { rejectDuplicateKeys: true });
+        const evRes = await recordDeliveryEvent(store.sql, {
+          jobId: String(body.jobId || ""),
+          providerEventId: String(body.providerEventId || traceId),
+          state: String(body.state || ""),
+          occurredAt: Number.isFinite(Number(body.occurredAt)) ? Number(body.occurredAt) : now,
+          now
+        });
+        return jsonResponse(evRes.ok ? 200 : 400, evRes);
+      }
+
+      // Hospital Modules A-H registry, views, actions, SVG map, ICS, and auth-gated PDF download
+      if (pathname === "/clinic/hospital/capabilities") {
+        if (method !== "GET") return jsonResponse(405, { ok: false, error: "METHOD_NOT_ALLOWED" });
+        authenticateStaff(request, secrets);
+        return jsonResponse(200, { ok: true, count: 116, capabilities: listCapabilityMetadata() });
+      }
+
+      if (pathname === "/clinic/hospital/view") {
+        if (method !== "GET") return jsonResponse(405, { ok: false, error: "METHOD_NOT_ALLOWED" });
+        const staff = authenticateStaff(request, secrets);
+        const subjectId = url.searchParams.get("subjectId") || "PER-A1";
+        const view = store.sql.transactionSync(() => ({
+          branches: store.sql.exec("SELECT id, name, address, entry_gate, parking_gate, lat, lng, er_phone FROM branch").toArray(),
+          clinicians: store.sql.exec("SELECT id, name, credentials, specialty_id, branch_id, languages_json, modes_json, gender, absent FROM clinician").toArray(),
+          people: store.sql.exec("SELECT id, mrn_ref, display_name, role_type, is_minor, preferred_lang, preferred_period, language_locked FROM person ORDER BY id ASC").toArray(),
+          visits: store.sql.exec("SELECT id, subject_person_id, clinician_id, branch_id, mode, service_code, start_at, status, fee_paise FROM h_visit WHERE subject_person_id = ? ORDER BY start_at DESC LIMIT 20", subjectId).toArray(),
+          tokens: store.sql.exec("SELECT id, visit_id, branch_id, service_date, token_number, status FROM h_token ORDER BY issued_at DESC LIMIT 20").toArray(),
+          orders: store.sql.exec("SELECT id, accession_id, order_type, test_code, status, critical_flag, prep_issue FROM order_record WHERE subject_person_id = ? ORDER BY created_at DESC LIMIT 20", subjectId).toArray(),
+          ledger: store.sql.exec("SELECT id, entry_type, amount_paise, ref, bank_ref, created_at FROM ledger_entry WHERE subject_person_id = ? ORDER BY created_at DESC LIMIT 20", subjectId).toArray(),
+          claims: store.sql.exec("SELECT id, panel_id, status, requested_paise, approved_paise, copay_paise, uncovered_paise FROM claim WHERE subject_person_id = ? ORDER BY created_at DESC LIMIT 10", subjectId).toArray(),
+          beds: store.sql.exec("SELECT id, branch_id, ward, kind, status, occupant_stay_id FROM bed ORDER BY id ASC").toArray(),
+          escalations: store.sql.exec("SELECT id, department, kind, subject_id, note, priority, state, due_at FROM escalation ORDER BY created_at DESC LIMIT 30").toArray(),
+          stock: store.sql.exec("SELECT sku, branch_id, label, qty_on_hand, qty_reserved, low_threshold FROM h_stock_item").toArray(),
+          analytics: staff.role === "SUPERVISOR" ? getHospitalAnalytics(store.sql, { now }) : null
+        }));
+        return jsonResponse(200, { ok: true, demoMode: Boolean(demoMode), role: staff.role, subjectId, ...view });
+      }
+
+      if (pathname === "/clinic/hospital/action") {
+        if (method !== "POST") return jsonResponse(405, { ok: false, error: "METHOD_NOT_ALLOWED" });
+        const staff = authenticateStaff(request, secrets);
+        const { parsed: body } = await readBoundedJson(request, { rejectDuplicateKeys: true });
+        const requestedRole = demoMode && body.mockRole ? String(body.mockRole).toUpperCase() : staff.role;
+        const result = await executeHospitalCapability({
+          id: body.capabilityId,
+          sql: store.sql,
+          args: body.args && typeof body.args === "object" ? body.args : {},
+          actorRole: requestedRole,
+          demoMode,
+          now
+        });
+        return jsonResponse(200, result);
+      }
+
+      if (pathname === "/clinic/hospital/document") {
+        if (method !== "GET") return jsonResponse(405, { ok: false, error: "METHOD_NOT_ALLOWED" });
+        const staff = authenticateStaff(request, secrets);
+        const grantToken = String(request.headers.get("x-document-grant") || "").trim();
+        const subjectId = String(request.headers.get("x-subject-id") || "").trim();
+        if (!grantToken || !subjectId) throw new ClinicError(400, "GRANT_HEADER_REQUIRED", "Send X-Document-Grant and X-Subject-Id headers (never query strings)");
+        const res = await downloadGrantedDocument(store.sql, { grantToken, subjectPersonId: subjectId, actorRole: staff.role, now });
+        return new Response(res.pdf, {
+          status: 200,
+          headers: {
+            "Content-Type": "application/pdf",
+            ...BASE_SECURITY_HEADERS
+          }
+        });
+      }
+
+      const mapMatch = /^\/clinic\/hospital\/map\/([A-Za-z0-9-]+)$/.exec(pathname);
+      if (mapMatch) {
+        if (method !== "GET") return jsonResponse(405, { ok: false, error: "METHOD_NOT_ALLOWED" });
+        const map = getBranchMap(store.sql, { branchId: mapMatch[1] });
+        return new Response(map.svg, {
+          status: 200,
+          headers: { "Content-Type": "image/svg+xml; charset=utf-8", ...BASE_SECURITY_HEADERS }
+        });
+      }
+
+      const icsMatch = /^\/clinic\/hospital\/ics\/([A-Za-z0-9-]+)$/.exec(pathname);
+      if (icsMatch) {
+        if (method !== "GET") return jsonResponse(405, { ok: false, error: "METHOD_NOT_ALLOWED" });
+        authenticateStaff(request, secrets);
+        const subjectId = String(url.searchParams.get("subjectId") || "PER-A1");
+        const out = exportVisitIcs(store.sql, { visitId: icsMatch[1], subjectPersonId: subjectId });
+        return new Response(out.ics, {
+          status: 200,
+          headers: {
+            "Content-Type": out.contentType,
+            "Content-Disposition": `attachment; filename="${out.filename}"`,
+            ...BASE_SECURITY_HEADERS
+          }
+        });
       }
 
       // Supervisor-only Observability Diagnostics
@@ -560,6 +724,104 @@ export function createClinicHandler(opts) {
           },
           { now }
         );
+        // Demo-only simulated SAVE/ACTION/FOLLOW-UP hook (unreachable in production because !demoMode returns 404 above)
+        if (
+          demoMode &&
+          activeProvider.simulated &&
+          !result.replayed &&
+          result.enquiryId &&
+          (resolvedIntConfig.contactSyncEnabled || resolvedIntConfig.followupSendEnabled)
+        ) {
+          const demoIdentSecret = integrationSecrets.identitySecret || secrets.identitySecret || "";
+          const demoRecipient = integrationSecrets.clinicTestRecipient || "";
+          const demoDigest = (demoIdentSecret.length >= 32 && demoRecipient)
+            ? await deriveSenderDigest({
+                identitySecret: demoIdentSecret,
+                keyVersion: 1,
+                tenant: pinnedTenant,
+                numberId: pinnedNumberId,
+                senderE164: demoRecipient
+              })
+            : null;
+          store.sql.transactionSync(() => {
+            const enqRow = store.sql.exec("SELECT * FROM enquiry WHERE id = ?", result.enquiryId).toArray()[0];
+            if (!enqRow || !enqRow.alias) return;
+            let profile = store.sql.exec("SELECT * FROM clinic_profile WHERE alias = ?", enqRow.alias).toArray()[0];
+            if (!profile) {
+              const pid = `DEMO-PROF-${enqRow.alias}`;
+              store.sql.exec(
+                `INSERT OR IGNORE INTO clinic_profile
+                 (id, tenant, number_id, sender_digest, key_version, alias, display_alias, lang, period, memory_consent, locked, muted, created_at, last_seen_at, version)
+                 VALUES (?, ?, ?, ?, 1, ?, ?, ?, NULL, 0, 0, 0, ?, ?, 1)`,
+                pid, pinnedTenant, pinnedNumberId, enqRow.alias === "A" ? demoDigest : null, enqRow.alias, `Demo ${enqRow.alias}`, enqRow.lang || "en", now, now
+              );
+              profile = store.sql.exec("SELECT * FROM clinic_profile WHERE alias = ?", enqRow.alias).toArray()[0];
+            }
+            if (!profile) return;
+
+            if (result.action === "SAVED_ENQUIRY" || result.action === "OFFER_SLOTS") {
+              enqueueIntegrationJob(store.sql, {
+                kind: "CONTACT_SYNC",
+                subjectId: profile.id,
+                eventVersion: 1,
+                dueAt: now,
+                payload: {
+                  ri_ref: enqRow.request_code || enqRow.id,
+                  ri_service: enqRow.service || "CONSULT",
+                  ri_stage: "ENQUIRED",
+                  ri_visit_ist: "",
+                  ri_followup: "NONE"
+                },
+                now
+              });
+            } else if ((result.action === "BOOK_CONFIRMED" || result.action === "MOVE_CONFIRMED") && result.visitId) {
+              const vRow = store.sql.exec("SELECT * FROM visit WHERE id = ?", result.visitId).toArray()[0];
+              if (!vRow) return;
+              const nextVer = Math.max(2, Number(enqRow.version || 1) + 1);
+              enqueueIntegrationJob(store.sql, {
+                kind: "CONTACT_SYNC",
+                subjectId: profile.id,
+                eventVersion: nextVer,
+                dueAt: now,
+                payload: {
+                  ri_ref: enqRow.request_code || enqRow.id,
+                  ri_service: enqRow.service || "CONSULT",
+                  ri_stage: result.action === "MOVE_CONFIRMED" ? "MOVED" : "BOOKED",
+                  ri_visit_ist: formatClinicIST(vRow.start_at),
+                  ri_followup: resolvedIntConfig.demoAccelerated ? "SCHEDULED_DEMO" : "NONE"
+                },
+                now
+              });
+              if (resolvedIntConfig.followupSendEnabled && resolvedIntConfig.demoAccelerated) {
+                scheduleDemoReminderJob(store.sql, {
+                  visit: vRow,
+                  enquiry: enqRow,
+                  profile,
+                  contactVersion: nextVer,
+                  now,
+                  demoAccelerated: true,
+                  idFn: (p) => store.idFn(p)
+                });
+              }
+            } else if (result.action === "CANCEL_CONFIRMED") {
+              const nextVer = Math.max(2, Number(enqRow.version || 1) + 1);
+              enqueueIntegrationJob(store.sql, {
+                kind: "CONTACT_SYNC",
+                subjectId: profile.id,
+                eventVersion: nextVer,
+                dueAt: now,
+                payload: {
+                  ri_ref: enqRow.request_code || enqRow.id,
+                  ri_service: enqRow.service || "CONSULT",
+                  ri_stage: "CANCELLED",
+                  ri_visit_ist: "",
+                  ri_followup: "NONE"
+                },
+                now
+              });
+            }
+          });
+        }
         return jsonResponse(200, result);
       }
 

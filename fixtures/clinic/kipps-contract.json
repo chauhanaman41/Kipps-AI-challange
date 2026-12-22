@@ -1,0 +1,840 @@
+{
+  "source": "https://backend.kipps.ai/api/schema/?format=json",
+  "inspectedAt": "2026-12-22T03:54:01.516Z",
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Kipps AI API",
+    "version": "1.0.0 (v1)"
+  },
+  "authScheme": "Authorization: Api-Key <KIPPS_DEVELOPER_KEY>",
+  "paths": {
+    "/api/v1/contacts/contacts/": {
+      "get": {
+        "operationId": "api_v1_contacts_contacts_list",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "type": "integer"
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "type": "integer"
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "",
+            "schema": {
+              "type": "object",
+              "required": [
+                "count",
+                "results"
+              ],
+              "properties": {
+                "count": {
+                  "type": "integer"
+                },
+                "next": {
+                  "type": "string"
+                },
+                "previous": {
+                  "type": "string"
+                },
+                "results": {
+                  "type": "array",
+                  "items": null
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "api_v1_contacts_contacts_create",
+        "parameters": [],
+        "requestBody": {
+          "type": "object",
+          "required": [
+            "phone_number"
+          ],
+          "properties": {
+            "first_name": {
+              "type": "string"
+            },
+            "last_name": {
+              "type": "string"
+            },
+            "phone_number": {
+              "type": "string"
+            },
+            "email": {
+              "type": "string"
+            },
+            "tags": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "custom_fields": {},
+            "source": {
+              "type": "string",
+              "enum": [
+                "CSV",
+                "META_ADS",
+                "GOOGLE_ADS",
+                "ZOHO_CRM",
+                "LINKEDIN_ADS",
+                "GOOGLE_SHEET",
+                "WEB_CALL",
+                "PHONE_CALL",
+                "WHATSAPP",
+                "WORKFLOW_WEBHOOK",
+                "VOICE_CALL",
+                "MANUAL",
+                "MCP",
+                "",
+                null
+              ]
+            },
+            "assignee": {
+              "type": "string"
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "schema": {
+              "type": "object",
+              "required": [
+                "phone_number"
+              ],
+              "properties": {
+                "first_name": {
+                  "type": "string"
+                },
+                "last_name": {
+                  "type": "string"
+                },
+                "phone_number": {
+                  "type": "string"
+                },
+                "email": {
+                  "type": "string"
+                },
+                "tags": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "custom_fields": {},
+                "source": {
+                  "type": "string",
+                  "enum": [
+                    "CSV",
+                    "META_ADS",
+                    "GOOGLE_ADS",
+                    "ZOHO_CRM",
+                    "LINKEDIN_ADS",
+                    "GOOGLE_SHEET",
+                    "WEB_CALL",
+                    "PHONE_CALL",
+                    "WHATSAPP",
+                    "WORKFLOW_WEBHOOK",
+                    "VOICE_CALL",
+                    "MANUAL",
+                    "MCP",
+                    "",
+                    null
+                  ]
+                },
+                "assignee": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/contacts/contacts/{id}/": {
+      "get": {
+        "operationId": "api_v1_contacts_contacts_retrieve",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "",
+            "schema": {
+              "type": "object",
+              "required": [
+                "assignee_name",
+                "created_at",
+                "custom_fields",
+                "id",
+                "phone_number",
+                "tags",
+                "updated_at"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "first_name": {
+                  "type": "string"
+                },
+                "last_name": {
+                  "type": "string"
+                },
+                "phone_number": {
+                  "type": "string"
+                },
+                "email": {
+                  "type": "string"
+                },
+                "tags": {
+                  "type": "array",
+                  "items": null
+                },
+                "custom_fields": {},
+                "source": {
+                  "type": "string",
+                  "enum": [
+                    "CSV",
+                    "META_ADS",
+                    "GOOGLE_ADS",
+                    "ZOHO_CRM",
+                    "LINKEDIN_ADS",
+                    "GOOGLE_SHEET",
+                    "WEB_CALL",
+                    "PHONE_CALL",
+                    "WHATSAPP",
+                    "WORKFLOW_WEBHOOK",
+                    "VOICE_CALL",
+                    "MANUAL",
+                    "MCP",
+                    "",
+                    null
+                  ]
+                },
+                "assignee": {
+                  "type": "string"
+                },
+                "assignee_name": {
+                  "type": "string"
+                },
+                "created_at": {
+                  "type": "string"
+                },
+                "updated_at": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "api_v1_contacts_contacts_update",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "requestBody": {
+          "type": "object",
+          "required": [
+            "phone_number"
+          ],
+          "properties": {
+            "first_name": {
+              "type": "string"
+            },
+            "last_name": {
+              "type": "string"
+            },
+            "phone_number": {
+              "type": "string"
+            },
+            "email": {
+              "type": "string"
+            },
+            "tags": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "custom_fields": {},
+            "source": {
+              "type": "string",
+              "enum": [
+                "CSV",
+                "META_ADS",
+                "GOOGLE_ADS",
+                "ZOHO_CRM",
+                "LINKEDIN_ADS",
+                "GOOGLE_SHEET",
+                "WEB_CALL",
+                "PHONE_CALL",
+                "WHATSAPP",
+                "WORKFLOW_WEBHOOK",
+                "VOICE_CALL",
+                "MANUAL",
+                "MCP",
+                "",
+                null
+              ]
+            },
+            "assignee": {
+              "type": "string"
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "schema": {
+              "type": "object",
+              "required": [
+                "phone_number"
+              ],
+              "properties": {
+                "first_name": {
+                  "type": "string"
+                },
+                "last_name": {
+                  "type": "string"
+                },
+                "phone_number": {
+                  "type": "string"
+                },
+                "email": {
+                  "type": "string"
+                },
+                "tags": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "custom_fields": {},
+                "source": {
+                  "type": "string",
+                  "enum": [
+                    "CSV",
+                    "META_ADS",
+                    "GOOGLE_ADS",
+                    "ZOHO_CRM",
+                    "LINKEDIN_ADS",
+                    "GOOGLE_SHEET",
+                    "WEB_CALL",
+                    "PHONE_CALL",
+                    "WHATSAPP",
+                    "WORKFLOW_WEBHOOK",
+                    "VOICE_CALL",
+                    "MANUAL",
+                    "MCP",
+                    "",
+                    null
+                  ]
+                },
+                "assignee": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "api_v1_contacts_contacts_partial_update",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "requestBody": {
+          "type": "object",
+          "properties": {
+            "first_name": {
+              "type": "string"
+            },
+            "last_name": {
+              "type": "string"
+            },
+            "phone_number": {
+              "type": "string"
+            },
+            "email": {
+              "type": "string"
+            },
+            "tags": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "custom_fields": {},
+            "source": {
+              "type": "string",
+              "enum": [
+                "CSV",
+                "META_ADS",
+                "GOOGLE_ADS",
+                "ZOHO_CRM",
+                "LINKEDIN_ADS",
+                "GOOGLE_SHEET",
+                "WEB_CALL",
+                "PHONE_CALL",
+                "WHATSAPP",
+                "WORKFLOW_WEBHOOK",
+                "VOICE_CALL",
+                "MANUAL",
+                "MCP",
+                "",
+                null
+              ]
+            },
+            "assignee": {
+              "type": "string"
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "schema": {
+              "type": "object",
+              "required": [
+                "phone_number"
+              ],
+              "properties": {
+                "first_name": {
+                  "type": "string"
+                },
+                "last_name": {
+                  "type": "string"
+                },
+                "phone_number": {
+                  "type": "string"
+                },
+                "email": {
+                  "type": "string"
+                },
+                "tags": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "custom_fields": {},
+                "source": {
+                  "type": "string",
+                  "enum": [
+                    "CSV",
+                    "META_ADS",
+                    "GOOGLE_ADS",
+                    "ZOHO_CRM",
+                    "LINKEDIN_ADS",
+                    "GOOGLE_SHEET",
+                    "WEB_CALL",
+                    "PHONE_CALL",
+                    "WHATSAPP",
+                    "WORKFLOW_WEBHOOK",
+                    "VOICE_CALL",
+                    "MANUAL",
+                    "MCP",
+                    "",
+                    null
+                  ]
+                },
+                "assignee": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/contacts/custom-fields/": {
+      "get": {
+        "operationId": "api_v1_contacts_custom_fields_list",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "created_at",
+                  "id",
+                  "name",
+                  "type",
+                  "updated_at"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "text",
+                      "number",
+                      "date",
+                      "boolean",
+                      "single_select",
+                      "multi_select"
+                    ]
+                  },
+                  "options": {},
+                  "created_at": {
+                    "type": "string"
+                  },
+                  "updated_at": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "api_v1_contacts_custom_fields_create",
+        "parameters": [],
+        "requestBody": {
+          "type": "object",
+          "required": [
+            "name",
+            "type"
+          ],
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string",
+              "enum": [
+                "text",
+                "number",
+                "date",
+                "boolean",
+                "single_select",
+                "multi_select"
+              ]
+            },
+            "options": {}
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "schema": {
+              "type": "object",
+              "required": [
+                "created_at",
+                "id",
+                "name",
+                "type",
+                "updated_at"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "text",
+                    "number",
+                    "date",
+                    "boolean",
+                    "single_select",
+                    "multi_select"
+                  ]
+                },
+                "options": {},
+                "created_at": {
+                  "type": "string"
+                },
+                "updated_at": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/contacts/view-details/{phone_number}/": {
+      "get": {
+        "operationId": "api_v1_contacts_view_details_retrieve",
+        "parameters": [
+          {
+            "name": "phone_number",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "",
+            "schema": {
+              "type": "object",
+              "required": [
+                "custom_fields",
+                "email",
+                "id",
+                "source",
+                "tags"
+              ],
+              "properties": {
+                "id": {
+                  "type": "integer"
+                },
+                "email": {
+                  "type": "string"
+                },
+                "tags": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "custom_fields": {},
+                "source": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/campaign/webhook/{campaign_uuid}/inbound/": {
+      "post": {
+        "operationId": "campaign_webhook_inbound_create",
+        "parameters": [
+          {
+            "name": "campaign_uuid",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "requestBody": {
+          "type": "object"
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "schema": {
+              "type": "object"
+            }
+          }
+        }
+      }
+    },
+    "/campaign/webhook/{campaign_uuid}/{node_id}/inbound/": {
+      "post": {
+        "operationId": "campaign_webhook_inbound_create_2",
+        "parameters": [
+          {
+            "name": "campaign_uuid",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "node_id",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "requestBody": {
+          "type": "object"
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "schema": {
+              "type": "object"
+            }
+          }
+        }
+      }
+    },
+    "/campaign/whatsapp-status/{campaign_uuid}/": {
+      "get": {
+        "operationId": "campaign_whatsapp_status_list",
+        "parameters": [
+          {
+            "name": "campaign_uuid",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "uuid",
+                  "whatsapp_message_status"
+                ],
+                "properties": {
+                  "uuid": {
+                    "type": "string"
+                  },
+                  "whatsapp_message_status": {}
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tenant/organizations/": {
+      "get": {
+        "operationId": "tenant_organizations_list",
+        "parameters": [],
+        "requestBody": null,
+        "responses": {
+          "200": {
+            "description": "",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "available_credits",
+                  "created_at",
+                  "current_user_role",
+                  "id",
+                  "is_member",
+                  "is_owner",
+                  "member_count",
+                  "name",
+                  "owner",
+                  "owner_username",
+                  "plan_name",
+                  "updated_at",
+                  "whatsapp_addon",
+                  "whatsapp_integration_allowed"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": "string"
+                  },
+                  "owner": {
+                    "type": "integer"
+                  },
+                  "owner_username": {
+                    "type": "string"
+                  },
+                  "available_credits": {
+                    "type": "string"
+                  },
+                  "logo": {
+                    "type": "string"
+                  },
+                  "website": {
+                    "type": "string"
+                  },
+                  "timezone": {
+                    "type": "string"
+                  },
+                  "created_at": {
+                    "type": "string"
+                  },
+                  "updated_at": {
+                    "type": "string"
+                  },
+                  "member_count": {
+                    "type": "string"
+                  },
+                  "is_member": {
+                    "type": "string"
+                  },
+                  "is_owner": {
+                    "type": "string"
+                  },
+                  "current_user_role": {
+                    "type": "string"
+                  },
+                  "can_use_own_api_key": {
+                    "type": "redacted"
+                  },
+                  "plan_name": {
+                    "type": "string"
+                  },
+                  "verification_reward_given": {
+                    "type": "boolean"
+                  },
+                  "whatsapp_integration_allowed": {
+                    "type": "string"
+                  },
+                  "whatsapp_addon": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

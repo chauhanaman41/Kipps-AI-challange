@@ -1,6 +1,43 @@
 # Sahyog submission verification
 
-Node 24.11.0 on Windows. Local execution with the existing dependency installation.
+Node 24.11.0 on Windows. Local execution with the existing dependency installation (`₹0` spend, live adapters disabled by default). See [submission-evidence.md](docs/submission-evidence.md) for the complete `H001`–`H116` capability matrix and gate verdicts.
+
+## 22 December 2026 · Final submission build (`schema: "4"`, `H001`–`H116`, Kipps Contacts & Campaign adapters)
+
+| Command or check | Observed |
+| --- | --- |
+| `npm.cmd test` | **77 passed, 0 failed, 0 skipped** (`duration_ms 1604.4115`) |
+| `npm.cmd run clinic:verify` | **`C01`–`C20` all `PASS`** |
+| `npm.cmd run clinic:eval` | **122/122 Cold + 122/122 Warm** (`warmCacheHitsObserved: 29`; `devanagari: 5/5`, `telugu: 5/5`, `latinOnly: 37/37`) |
+| `npm.cmd run clinic:submission` | **`ok: true`**, `capabilitiesExpected: 116`, **`232/232` paired `ok`/`deny` cases passed**, `0` failed; `threeStepFixture`: `happy` (`sentCount: 1, stage: "BOOKED", followup: "DELIVERED"`), `consentWithdrawn` (`sentCount: 0`), `humanOwned` (`sentCount: 0`), `billingDisabled` (`sentCount: 0`) |
+| Local `workerd` v4 boot check | `{"ok":true,"schema":"4","capabilities":116,"clinicians":6}` |
+| `wrangler deploy --dry-run --config wrangler.clinic.jsonc` | Exit 0; `1370.74 KiB / gzip: 253.28 KiB`, 3 static assets from `public/clinic` |
+| Playwright Clinic v4 Desk UI (`1440×960` & `390×844`) | `capabilities: 116` (`core: 38`, `sim: 72`, `provider: 6`), `0` horizontal overflow, `0` console/page/request errors; subject switcher, Integrations drain, Diagnostics keyboard nav, Reception RBAC hiding, logout |
+| `node scripts/check-desk.mjs` (Northstar regression) | `Width 1440 overflow 0`, `Width 390 overflow 0`; passed login, pass, tracking, confirmation, guided start, 15 scenarios, logout |
+| Isolated v4 backup/restore rehearsal (`VACUUM INTO`) | `PRAGMA integrity_check = ok`, `schema = "4"`, `enquiry.owner = "HUMAN"`, `clinic_work.state = "OPEN"`, `integration_job.status = "HELD" (VISIT_MISSING)`, `delivery_event.state = "DELIVERED"` preserved |
+
+### Live Hosted `v4` Deployment & Kipps Prep (22 December 2026, `₹0` spend)
+
+- **Pre-migration backup:** `.local/pre-v4-backup/clinic-export-v2-20261222T041403Z.json` (`6182` bytes, SHA-256 `24440C011E64D9B574A8EBC90F498684640FC5742C69EA672836BDC8D0A2C2B9`, `schema: "2"`).
+- **Kipps API prep (zero credits):** `/test/` HTTP `200`; all 5 Contacts custom fields created & verified (`ri_ref`, `ri_service`, `ri_stage`, `ri_visit_ist`, `ri_followup`, `type: "text"`); `available_credits: 988.0` before and `988.0` after.
+- **Secrets uploaded:** `KIPPS_DEVELOPER_KEY`, `KIPPS_ORG_ID` via encrypted stdin (`KIPPS_TRIGGER_URL` and `CLINIC_TEST_RECIPIENT` still pending).
+- **Worker deployed:** `resolveiq-sahyog-clinic` Version `9900018c-34bb-4226-8960-a3d2896cd0d4` with `CONTACT_SYNC=0`, `FOLLOWUP_SEND=0`, `DEMO_ACCELERATED=0`, `MAX_LIVE_SENDS=0`.
+- **Observed live checks:** `/health` HTTP `200` (`schema: "4"`, `mode: "PAUSED"`, `externalDelivery: "DISABLED_LOCAL_ONLY"`, `demoMode: false`); row counts matched pre-migration backup (`enquiries: 4, visits: 2, tasks: 6, profiles: 1, testers: 6`); anonymous `GET` `/clinic/desk`, `/clinic/hospital/view`, `/clinic/hospital/capabilities`, `/clinic/integrations/status` → `401`; unauthenticated webhooks → `401`; authenticated paused webhooks → `503`; `capabilitiesCount: 116`; `contactSyncEnabled: false`, `followupSendEnabled: false`, `demoAccelerated: false`, `maxLiveSends: 0`.
+
+### Offline `clinic:demo` Wiring & Network-Isolated Verification (22 December 2026, `₹0` spend)
+
+- **Change:** Updated [`scripts/clinic-demo.mjs`](scripts/clinic-demo.mjs) with a loopback-only `globalThis.fetch` guard, in-memory `createFakeKippsProvider` (`coveredZeroCost: true`), ephemeral simulated `CONTACT_SYNC`/`FOLLOWUP_SEND`/`DEMO_ACCELERATED` flags (zero real credentials, zero external calls), and `demoAccelerated: true` on its 60s tick so the interactive Desk can run the offline `SIMULATED` 3-step flow. Production `wrangler.clinic.jsonc` and hosted Worker were **not** modified.
+- **Observed network-isolated runs (synthetic fixtures only, not live WhatsApp):**
+  - `node --check scripts/clinic-demo.mjs`: Exit 0.
+  - `node --test test/clinic-contacts.test.mjs test/clinic-dispatch.test.mjs test/clinic-hospital.test.mjs`: **7 passed, 0 failed, 0 skipped** (`duration_ms 341.9022`).
+  - `npm.cmd run clinic:verify`: **`C01`–`C20` all `PASS`**.
+  - `npm.cmd run clinic:eval`: **122/122 Cold + 122/122 Warm** (`warmCacheHitsObserved: 29`; `devanagari: 5/5`, `telugu: 5/5`, `latinOnly: 37/37`).
+  - `npm.cmd run clinic:submission`: **`ok: true`**, `capabilitiesExpected: 116`, **`232/232` paired `ok`/`deny` cases passed**, `0` failed; `threeStepFixture`: `happy` (`sentCount: 1, stage: "BOOKED", followup: "DELIVERED"`), `consentWithdrawn` (`sentCount: 0`), `humanOwned` (`sentCount: 0`), `billingDisabled` (`sentCount: 0`).
+- **Live checks still blocked (production left `PAUSED`):** Template `sahyog_demo_reminder` is `In review`; Auto Reply is `OFF`; Agent 1 retains `resolve_support` and `assign_to_human_agent`; Agent 2 has no `GeminiKey`; Meta shows `"Missing valid payment method"`; raw template language code (`en` vs `en_US`) awaits post-approval check.
+
+Live `SAVE` / `ACTION` / `FOLLOW-UP` supervised 2nd-phone delivery (`KIPPS_TRIGGER_URL`, `CLINIC_TEST_RECIPIENT`, approved utility template, Campaign trigger, active 24h window) and blurred demo video remain pending.
+
+## Previous v2 baseline
 
 | Command or check | Observed |
 | --- | --- |
